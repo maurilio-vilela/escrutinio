@@ -5,3 +5,7 @@
 .omc
 __pycache__
 tests
+.env
+.env.*
+*~
+.git

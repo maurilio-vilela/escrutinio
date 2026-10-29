@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import time
@@ -91,7 +92,11 @@ def baixar_arquivo(
     tentativas: int = 3,
     espera: float = 2.0,
     forcar: bool = False,
+    verificar: Callable[[Path], None] | None = None,
 ) -> ArquivoBaixado:
+    """Baixa `url` para `destino`. `verificar` (por exemplo, o SHA-512 do TSE)
+    roda no arquivo parcial, antes de ele ganhar o nome final: um arquivo
+    reprovado nunca fica com um nome que a ETL carrega."""
     nome = destino.name
 
     def cabecalho() -> httpx.Response:
@@ -149,6 +154,12 @@ def baixar_arquivo(
     if not zipfile.is_zipfile(parcial):
         parcial.unlink(missing_ok=True)
         raise ErroDownload(f"{nome}: o arquivo recebido não é um zip válido")
+    if verificar is not None:
+        try:
+            verificar(parcial)
+        except BaseException:
+            parcial.unlink(missing_ok=True)
+            raise
     parcial.replace(destino)
 
     item = ArquivoBaixado(
@@ -232,7 +243,9 @@ def _conferir_sha512(client: httpx.Client, url_hash: str, arquivo: Path) -> None
         for bloco in iter(lambda: f.read(1 << 20), b""):
             h.update(bloco)
     if h.hexdigest() != esperado:
-        raise ErroDownload(f"{arquivo.name}: SHA-512 não confere com o publicado pelo TSE")
+        raise ErroDownload(
+            f"{arquivo.name.removesuffix('.part')}: SHA-512 não confere com o publicado pelo TSE"
+        )
 
 
 def baixar_bu(
@@ -247,9 +260,16 @@ def baixar_bu(
     try:
         resultado = []
         for nome, url, url_hash in arquivos_bu(ano, client):
-            item = baixar_arquivo(client, url, destino / nome, manifesto, forcar=forcar)
-            if url_hash and not item.reaproveitado:
-                _conferir_sha512(client, url_hash, destino / nome)
+            if url_hash is None:
+                raise ErroDownload(f"{nome}: o TSE não publicou o SHA-512 deste arquivo")
+            item = baixar_arquivo(
+                client,
+                url,
+                destino / nome,
+                manifesto,
+                forcar=forcar,
+                verificar=functools.partial(_conferir_sha512, client, url_hash),
+            )
             dados = asdict(item)
             dados.pop("reaproveitado")
             manifesto[nome] = dados

@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -19,7 +19,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    ambiente: str = "dev"
+    # Só estes dois valores: um nome errado ("production") falha na subida em vez
+    # de deixar a API aberta como em desenvolvimento.
+    ambiente: Literal["dev", "producao"] = "dev"
     data_dir: Path = PROJECT_DIR / "data"
     duckdb_path: Path = PROJECT_DIR / "data" / "eleicoes2026.duckdb"
     ano: int = 2026
@@ -51,6 +53,9 @@ class Settings(BaseSettings):
     # - laudo só com o token de administrador, a não ser que `laudo_publico`;
     # - em qualquer ambiente: um laudo por vez e no máximo `laudos_por_dia`.
     admin_token: str | None = None
+    # Nomes de host aceitos pela API (barra DNS rebinding contra a API local).
+    # "api" é o nome do serviço na rede do Docker; "testserver", o dos testes.
+    hosts_permitidos: list[str] = ["localhost", "127.0.0.1", "::1", "api", "testserver"]
     laudo_publico: bool = False
     laudos_por_dia: int = 20
 

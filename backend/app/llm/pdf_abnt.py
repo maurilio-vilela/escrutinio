@@ -142,19 +142,39 @@ def _separar_blocos(md: str) -> str:
     return "\n".join(saida)
 
 
+_LINK = re.compile(r'(<a\b[^>]*?\bhref=")([^"]*)(")', re.IGNORECASE)
+_IMAGEM = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+
+
 def _html_corpo(md: str) -> str:
     # O texto vem de um modelo de linguagem: HTML cru vira texto (o Markdown que
-    # o laudo usa não precisa de "<"), e nada externo é buscado (ver gerar_pdf).
-    return markdown.markdown(
+    # o laudo usa não precisa de "<"), imagens saem (o laudo não usa) e links só
+    # ficam com http(s) ou âncora; nada externo é buscado (ver gerar_pdf).
+    corpo = markdown.markdown(
         _separar_blocos(md.replace("<", "&lt;")),
         extensions=["tables", "sane_lists"],
         output_format="html",
     )
+    corpo = _IMAGEM.sub("", corpo)
+    return _LINK.sub(
+        lambda m: (
+            m.group(1) + (m.group(2) if re.match(r"(https?:|#)", m.group(2)) else "#") + m.group(3)
+        ),
+        corpo,
+    )
 
 
-def _sem_rede(url: str, *args: object, **kwargs: object) -> dict[str, object]:
-    """Fetcher do WeasyPrint que recusa qualquer recurso externo ou local."""
-    raise ValueError(f"recurso externo bloqueado no PDF: {url[:80]}")
+def _sem_rede() -> object:
+    """Fetcher do WeasyPrint que recusa qualquer recurso externo ou local. É
+    uma subclasse de URLFetcher, a interface que o WeasyPrint 70 espera; com
+    fail_on_errors=False o recurso recusado é só omitido, sem derrubar o PDF."""
+    from weasyprint.urls import URLFetcher  # type: ignore[import-untyped]
+
+    class SemRede(URLFetcher):  # type: ignore[misc]
+        def fetch(self, url: str, headers: object = None) -> object:
+            raise ValueError(f"recurso externo bloqueado no PDF: {url[:80]}")
+
+    return SemRede(fail_on_errors=False)
 
 
 def _legendar_tabelas(corpo: str, contador: list[int]) -> str:
@@ -344,7 +364,7 @@ def gerar_pdf(texto_md: str, ident: Identificacao, criado_em: datetime) -> bytes
     # import tardio: só quem exporta PDF paga a carga da biblioteca
     from weasyprint import HTML  # type: ignore[import-untyped]
 
-    pdf = HTML(string=montar_html(texto_md, ident, criado_em), url_fetcher=_sem_rede).write_pdf()
+    pdf = HTML(string=montar_html(texto_md, ident, criado_em), url_fetcher=_sem_rede()).write_pdf()
     if not isinstance(pdf, bytes):
         raise RuntimeError("A geração do PDF não devolveu bytes.")
     return pdf

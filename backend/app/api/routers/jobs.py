@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel
 
+from app.api.routers.laudos import token_confere
+from app.core.config import get_settings
 from app.jobs import Job, JobEmAndamento, OrigemJob, StatusJob, TipoJob, gerenciador
 
 router = APIRouter(prefix="/jobs", tags=["processamento"])
@@ -47,7 +50,20 @@ def _saida(job: Job, linhas: int = 40) -> JobOut:
     )
 
 
-@router.post("", response_model=JobOut, status_code=status.HTTP_202_ACCEPTED)
+def autorizar_job(x_admin_token: Annotated[str | None, Header()] = None) -> None:
+    """Com ELEICOES_ADMIN_TOKEN configurado, só quem o envia dispara jobs.
+    Em produção a rota nem existe (main.py)."""
+    s = get_settings()
+    if s.admin_token and not token_confere(x_admin_token, s.admin_token):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Operação restrita.")
+
+
+@router.post(
+    "",
+    response_model=JobOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(autorizar_job)],
+)
 def criar_job(pedido: NovoJob) -> JobOut:
     """Dispara um processamento: `download`, `etl`, `stats` ou `pipeline` (todos).
 

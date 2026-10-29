@@ -58,6 +58,19 @@ def sha256_arquivo(caminho: Path) -> str:
     return h.hexdigest()
 
 
+# Maior CSV aceito ao descompactar (o maior do TSE, SP no BU, passa de 10 GB):
+# protege o disco de um zip adulterado que se expande sem fim.
+TAMANHO_MAX_MEMBRO = 40 * 1024**3
+
+
+def conferir_tamanho(info: zipfile.ZipInfo, zip_nome: str) -> None:
+    if info.file_size > TAMANHO_MAX_MEMBRO:
+        raise ValueError(
+            f"{zip_nome}: {info.filename} descompactado teria {info.file_size} bytes, "
+            f"acima do limite de {TAMANHO_MAX_MEMBRO}"
+        )
+
+
 def extrair_csv(zip_path: Path, membro: str, destino: Path) -> Path:
     """Extrai `membro` do zip para `destino`, reaproveitando se já extraído.
 
@@ -75,6 +88,7 @@ def extrair_csv(zip_path: Path, membro: str, destino: Path) -> Path:
             and alvo.stat().st_mtime >= zip_path.stat().st_mtime
         ):
             return alvo
+        conferir_tamanho(info, zip_path.name)
         log.info("Extraindo %s de %s", membro, zip_path.name)
         z.extract(info, destino)
     alvo.touch()  # zipfile preserva a data do membro; marca a extração como recente

@@ -3,6 +3,12 @@
 # servidor. O token do túnel vem do segredo escrutinio_cloudflared_token; no
 # painel da Cloudflare, o hostname público aponta para http://web:3000.
 services:
+  web:
+    environment:
+      # Atrás do túnel, CF-Connecting-IP é escrito pela Cloudflare: o proxy do
+      # site pode usá-lo como identidade do visitante no limite por minuto.
+      PROXY_CONFIA_CLOUDFLARE: "1"
+
   cloudflared:
     image: cloudflare/cloudflared:2026.10.0
     command: tunnel --no-autoupdate run --token-file /run/secrets/cloudflared_token

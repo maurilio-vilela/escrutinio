@@ -34,6 +34,10 @@ class Filtros:
         return "WHERE " + " AND ".join(self.clausulas) if self.clausulas else ""
 
 
+# Maior deslocamento aceito: muito acima do total de seções, abaixo do limite do DuckDB.
+OFFSET_MAX = 10_000_000
+
+
 def ler_cursor(cursor: str | None) -> int:
     if not cursor:
         return 0
@@ -41,7 +45,7 @@ def ler_cursor(cursor: str | None) -> int:
         offset = int(base64.urlsafe_b64decode(cursor.encode()).decode())
     except (ValueError, binascii.Error, UnicodeDecodeError) as e:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Cursor inválido.") from e
-    if offset < 0:
+    if not 0 <= offset <= OFFSET_MAX:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Cursor inválido.")
     return offset
 

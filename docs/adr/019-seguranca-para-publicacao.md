@@ -80,3 +80,79 @@ Produção é `ELEICOES_AMBIENTE=producao`, que o `deploy/stack.yml` já define.
 - **Laudos:** o público lê e baixa; quem gera é o responsável.
 - **Mais proteção:** rate limiting e regras de WAF na Cloudflare
   complementam o limite do proxy. Ver docs/DEPLOY.md.
+
+## Segunda rodada: auditoria com a skill `security-audit` da Cloudflare
+
+Uma auditoria completa (perfil standard, 37 agentes, só fonte e sandbox, sem
+rede) rodou sobre o código já corrigido. Os artefatos estão em
+`~/security-audit-skill/eleicoes2026/run-1/`, fora do repositório, e incluem
+`REPORT.md`, `findings.json` e `coverage-ledger.json`.
+
+Resultado da auditoria:
+- **Confirmados de severidade média (2):**
+  - vazamento de descritor de arquivo por exportação CSV;
+  - proxy lendo o corpo inteiro antes do limite de 4 KB.
+- **Confirmados de severidade baixa (4):**
+  - zip do BU reprovado no SHA-512 carregado pela ETL;
+  - `/jobs` fora de produção trocando a base servida por fixtures;
+  - laudo órfão em "gerando";
+  - chave do limite por visitante escolhida pelo cliente.
+- **A validar (4):**
+  - `POST /laudos` montando o relatório antes dos limites;
+  - compose publicando a API em todas as interfaces;
+  - renderização no servidor sem o limite do proxy;
+  - chave da Anthropic no histórico do git.
+
+Decisões da correção:
+- **CSV:** o temporário é criado com `NamedTemporaryFile` (descritor fechado)
+  e removido em qualquer erro. Células e cabeçalhos que começam como fórmula
+  de planilha ganham `'`.
+- **Proxy:**
+  - o corpo é lido com contagem de bytes e parado em 4 KB + 1;
+  - a identidade do visitante só vem de `CF-Connecting-IP` com
+    `PROXY_CONFIA_CLOUDFLARE=1` (definido em `stack.tunnel.yml`) ou de
+    `X-Forwarded-For` com `PROXY_CONFIA_XFF=1`;
+  - sem salto confiável, não há balde por visitante, só um teto global
+    opcional (`PROXY_LIMITE_GLOBAL_POR_MINUTO`);
+  - o mapa de contagem tem tamanho máximo.
+- **Boletim de Urna:**
+  - o SHA-512 é conferido no arquivo parcial, antes do nome final, e um
+    arquivo reprovado é apagado;
+  - sem SHA-512 publicado, o download falha;
+  - um zip com membro descompactado acima de 40 GiB é recusado.
+- **Jobs:**
+  - um job de fixtures grava na base de fixtures, nunca na servida;
+  - com `ELEICOES_ADMIN_TOKEN` configurado, `/jobs` exige o token;
+  - a API aceita só os hosts de `hosts_permitidos` (barra DNS rebinding);
+  - `ELEICOES_AMBIENTE` aceita só `dev` ou `producao`, e outro valor falha na
+    subida.
+- **Laudo:**
+  - token, laudo existente, limite diário e semáforo vêm antes de montar o
+    relatório, e a rota tem teto de 2;
+  - o escopo guarda só os campos do nível;
+  - uma linha "gerando" com mais de 1 h é ignorada e marcada como erro na
+    subida da API;
+  - o CLI marca erro quando a geração falha.
+- **Agregados das páginas:** resumo, origem dos votos e variação dos
+  finalistas são guardados em cache até a base mudar. Os cálculos pesados (e a
+  ordenação por métrica) têm teto global de 3 simultâneos.
+- **Compose:** as portas são publicadas só em `127.0.0.1`.
+- **PDF:** o fetcher segue a interface `URLFetcher` do WeasyPrint 70, porque
+  antes um laudo com imagem dava erro 500. Imagens saem e links ficam só com
+  `http(s)`/âncora.
+- **Outros:**
+  - cursor acima de 10 milhões devolve 400;
+  - o cache de mapas é gravado de forma atômica e validado;
+  - o comentário da exportação Markdown é escapado;
+  - a comparação do token é feita em bytes;
+  - a UF é validada no `Escopo`;
+  - as chamadas da renderização no servidor têm 30 s de tempo máximo;
+  - os `.dockerignore` excluem `.env*` e `*~`;
+  - um hook do pre-commit barra chaves em texto.
+
+Pendentes que só o responsável resolve:
+- trocar a chave da Anthropic, que ainda está no histórico e nas tags
+  v1.4.0 a v1.7.0;
+- limpar o histórico antes de qualquer `push`;
+- criar regras de rate limiting na Cloudflare para todas as rotas do site,
+  não só `/api/*`.

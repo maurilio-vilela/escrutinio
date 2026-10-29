@@ -16,7 +16,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, s
 from fastapi.responses import FileResponse
 
 from app.api.consulta import Filtros, linhas, paginar
-from app.api.deps import exigir_tabela, get_con, limitar_concorrencia
+from app.api.deps import calculo_limitado, exigir_tabela, get_con, limitar_concorrencia
 from app.schemas.api import (
     ComparativoSecao,
     Pagina,
@@ -155,6 +155,10 @@ def variacao_finalistas(con: Con, uf: UFParam = None) -> VariacaoFinalistas:
     """Como cada finalista variou do 1º para o 2º turno em cada UF (ou em cada
     município da UF): diferença de votos e de share dos válidos, em quantas
     regiões cresceu ou caiu e em quantas ganhou mais votos que o outro."""
+    return calculo_limitado(("variacao", uf), lambda: _variacao_finalistas(con, uf))
+
+
+def _variacao_finalistas(con: duckdb.DuckDBPyConnection, uf: str | None) -> VariacaoFinalistas:
     regioes = votos_regioes(con, uf)
     fins = con.execute(
         "SELECT nr_votavel, coalesce(nm_urna, nm_votavel), sg_partido FROM dim_votavel "
@@ -317,15 +321,14 @@ def comparativo_secoes(
     um turno têm o lado ausente nulo."""
     exigir_tabela(con, "mart_comparativo_secao")
     cands = _candidatos(con)
-    itens, total, prox = paginar(
-        con,
-        "*",
-        "mart_comparativo_secao",
-        _filtros(uf, municipio, zona, situacao),
-        _ordem(ordenar, direcao, [nr for nr, _ in cands]),
-        limite,
-        cursor,
-    )
+    ordem = _ordem(ordenar, direcao, [nr for nr, _ in cands])
+    f = _filtros(uf, municipio, zona, situacao)
+
+    def pagina() -> tuple[list[dict[str, Any]], int, str | None]:
+        return paginar(con, "*", "mart_comparativo_secao", f, ordem, limite, cursor)
+
+    # Ordenar por uma métrica ordena a tabela inteira: entra no teto de cálculo.
+    itens, total, prox = pagina() if ordenar == "secao" else calculo_limitado(None, pagina)
     return Pagina[ComparativoSecao](
         itens=[_secao(i, cands) for i in itens], total=total, proximo_cursor=prox
     )
@@ -389,8 +392,9 @@ def comparativo_resumo(
             f"sum(votos_{nr}_t2)::BIGINT AS v{nr}_t2",
             f"sum(delta_{nr}) FILTER (WHERE {comparavel})::BIGINT AS v{nr}_delta_comp",
         ]
-    (r,) = linhas(
-        con, f"SELECT {', '.join(partes)} FROM mart_comparativo_secao {f.where}", f.params
+    sql = f"SELECT {', '.join(partes)} FROM mart_comparativo_secao {f.where}"
+    (r,) = calculo_limitado(
+        ("resumo", uf, municipio, zona, situacao), lambda: linhas(con, sql, f.params)
     )
     return ResumoComparativo(
         n_secoes=r["n_secoes"],
@@ -424,13 +428,26 @@ def comparativo_origem(
     exigir_tabela(con, "mart_comparativo_secao")
     f = _filtros(uf, municipio, zona, None)
     where = " AND ".join(f.clausulas) if f.clausulas else "TRUE"
-    return comparar_turnos(con, where, f.params)
+    return calculo_limitado(
+        ("origem", uf, municipio, zona), lambda: comparar_turnos(con, where, f.params)
+    )
 
 
 def _rotulo(nr: int, nome: str | None, partido: str | None) -> str:
     base = nome or f"nº {nr}"
     texto = f"{base} ({partido})" if partido else base
-    return texto.replace('"', "'")
+    # Vira nome de coluna entre aspas e cabeçalho do CSV: sem aspas, sem
+    # caracteres de controle e sem começar como fórmula de planilha.
+    texto = "".join(c for c in texto.replace('"', "'") if c >= " ")
+    return "'" + texto if texto[:1] in ("=", "+", "-", "@") else texto
+
+
+def _texto_seguro(coluna: str) -> str:
+    """Expressão SQL que prefixa ' em textos que começam como fórmula."""
+    return (
+        f"CASE WHEN regexp_matches({coluna}, '^[=+@\\-\\t\\r]') "
+        f"THEN '''' || {coluna} ELSE {coluna} END"
+    )
 
 
 @comparativo.get(
@@ -461,7 +478,8 @@ def comparativo_csv(
     cols = [
         'sg_uf AS "UF"',
         'cd_municipio AS "Código do município (TSE)"',
-        'nm_municipio AS "Município"',
+        # Célula começando com = + - @ vira fórmula na planilha: prefixo ' neutraliza.
+        f'{_texto_seguro("nm_municipio")} AS "Município"',
         'nr_zona AS "Zona"',
         'nr_secao AS "Seção"',
         'nr_local_votacao AS "Local de votação"',
@@ -503,15 +521,24 @@ def comparativo_csv(
         f"SELECT {', '.join(cols)} FROM mart_comparativo_secao {f.where} "
         f"ORDER BY {_ordem(ordenar, direcao, cands)}"
     )
-    bruto = Path(tempfile.mkstemp(prefix="comparativo_", suffix=".csv")[1])
-    caminho = str(bruto).replace("'", "''")
-    con.execute(f"COPY ({sql}) TO '{caminho}' (HEADER, DELIMITER ';')", f.params)
-    # BOM para o Excel reconhecer UTF-8 (acentos nos nomes)
+    # O descritor do temporário é fechado na hora; os dois arquivos são
+    # apagados em qualquer caminho de erro (cada pedido não pode deixar nada
+    # aberto nem no disco, ou o processo esgota os descritores).
+    with tempfile.NamedTemporaryFile(prefix="comparativo_", suffix=".csv", delete=False) as tmp:
+        bruto = Path(tmp.name)
     destino = bruto.with_name(bruto.stem + "_bom.csv")
-    with bruto.open("rb") as src, destino.open("wb") as dst:
-        dst.write(b"\xef\xbb\xbf")
-        shutil.copyfileobj(src, dst, 1 << 20)
-    bruto.unlink()
+    try:
+        caminho = str(bruto).replace("'", "''")
+        con.execute(f"COPY ({sql}) TO '{caminho}' (HEADER, DELIMITER ';')", f.params)
+        # BOM para o Excel reconhecer UTF-8 (acentos nos nomes)
+        with bruto.open("rb") as src, destino.open("wb") as dst:
+            dst.write(b"\xef\xbb\xbf")
+            shutil.copyfileobj(src, dst, 1 << 20)
+    except BaseException:
+        destino.unlink(missing_ok=True)
+        raise
+    finally:
+        bruto.unlink(missing_ok=True)
     tarefas.add_task(destino.unlink, missing_ok=True)
     nome = "_".join(str(p) for p in ("comparativo", uf, municipio, zona) if p is not None)
     # Os dados só mudam a cada execução do motor: a Cloudflare pode guardar uma hora.

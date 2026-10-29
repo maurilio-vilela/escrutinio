@@ -5,6 +5,7 @@ from pathlib import Path
 
 import duckdb
 import pytest
+from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.schemas.relatorio import Escopo, RelatorioAnomalias
@@ -61,7 +62,11 @@ def test_numeros_ja_arredondados(con_exec: duckdb.DuckDBPyConnection) -> None:
 
 
 def test_filtro_escopo_sanitiza() -> None:
-    f = filtro_escopo(Escopo(nivel="uf", sg_uf="SP' OR 1=1 --"))
+    # A UF é validada no próprio Escopo...
+    with pytest.raises(ValidationError):
+        Escopo(nivel="uf", sg_uf="SP' OR 1=1 --")
+    # ...e o filtro continua tirando aspas mesmo de um Escopo não validado.
+    f = filtro_escopo(Escopo.model_construct(nivel="uf", sg_uf="SP' OR 1=1 --"))
     assert "'" not in f.split("= ", 1)[1].strip("'")
 
 

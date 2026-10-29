@@ -46,7 +46,12 @@ def main() -> None:
         s.llm_effort,
         rel.model_dump_json(),
     )
-    laudo = gerar_laudo(rel, modelo, s.llm_model)
+    try:
+        laudo = gerar_laudo(rel, modelo, s.llm_model)
+    except BaseException:
+        # Sem isto a linha ficaria "gerando" e bloquearia o recorte na API.
+        repo.falhar(laudo_id, "Falha ao gerar o laudo. Tente novamente mais tarde.")
+        raise
     repo.concluir(
         laudo_id,
         laudo.texto,

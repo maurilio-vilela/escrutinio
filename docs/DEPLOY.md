@@ -95,9 +95,15 @@ A escolha fica para o momento da publicação.
   ```
 - **Abrir a geração ao público:** defina `ELEICOES_LAUDO_PUBLICO=true` no
   serviço `api`. Continua valendo um laudo por vez e no máximo 20 por dia.
+- **Limite por visitante no proxy:** o `stack.tunnel.yml` define
+  `PROXY_CONFIA_CLOUDFLARE=1`, então o IP vem da Cloudflare. No modo porta não
+  há identidade confiável; dá para usar um teto global com
+  `PROXY_LIMITE_GLOBAL_POR_MINUTO` ou pôr um proxy que reescreva
+  `X-Forwarded-For` e definir `PROXY_CONFIA_XFF=1`.
 - **Na Cloudflare:**
-  - regra de rate limiting para `/api/*`, por exemplo 300 pedidos por minuto
-    por IP;
+  - regra de rate limiting para **todas** as rotas do site, por exemplo 300
+    pedidos por minuto por IP. As páginas também consultam a API, sem passar
+    pelo limite do `/api/*`;
   - modo "Always Use HTTPS".
 - **Chave da Anthropic:** se ela já esteve num arquivo versionado, troque-a
   no console e recrie o segredo:

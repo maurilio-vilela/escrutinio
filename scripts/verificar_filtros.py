@@ -303,7 +303,7 @@ def main() -> None:
 
     print("\n== Ficha da seção e laudos")
     v.pagina(f"/secoes/{uf}/{mun}/{d0['nr_zona']}/{d0['nr_secao']}", {}, ["Os dois turnos"])
-    v.pagina("/laudos", {}, ["Novo laudo"])
+    v.pagina("/laudos", {}, ["Laudos gerados"])  # o formulário só aparece com geração aberta
 
     print()
     if FALHAS:

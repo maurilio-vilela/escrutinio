@@ -94,9 +94,13 @@ async function lerErro(resp: Response): Promise<string> {
   return `A API respondeu ${resp.status}.`;
 }
 
+/** Sem resposta da API em 30 s, a página mostra erro em vez de esperar para sempre. */
+const TEMPO_MAX_MS = 30_000;
+
 export async function apiGet<T>(path: string, params?: Params): Promise<T> {
   const resp = await fetch(buildUrl(path, params, baseAtual()), {
     cache: "no-store",
+    signal: AbortSignal.timeout(TEMPO_MAX_MS),
   });
   if (!resp.ok) throw new ApiError(resp.status, await lerErro(resp));
   return (await resp.json()) as T;
@@ -165,7 +169,9 @@ export const api = {
   metricas: () => apiGet<MetricaDelta[]>("deltas/metricas"),
   agregacoes: (p: Params) => apiGet<Pagina<Agregacao>>("agregacoes", p),
   secao: (uf: string, mun: number, zona: number, secao: number) =>
-    apiGet<FichaSecao>(`secoes/${uf}/${mun}/${zona}/${secao}`),
+    apiGet<FichaSecao>(
+      `secoes/${encodeURIComponent(uf)}/${mun}/${zona}/${secao}`,
+    ),
   mapaUfs: () => apiGet<ContagemRegiao[]>("mapa/ufs"),
   mapaMunicipios: (uf?: string) =>
     apiGet<ContagemRegiao[]>("mapa/municipios", { uf }),
@@ -177,7 +183,8 @@ export const api = {
   urnasResumo: () => apiGet<UrnasResumo>("urnas/resumo"),
   zonasResumo: () => apiGet<ZonasResumo>("zonas/resumo"),
   zonas: (p: Params) => apiGet<Pagina<ZonaItem>>("zonas", p),
-  zona: (uf: string, zona: number) => apiGet<FichaZona>(`zonas/${uf}/${zona}`),
+  zona: (uf: string, zona: number) =>
+    apiGet<FichaZona>(`zonas/${encodeURIComponent(uf)}/${zona}`),
   zonasTotaisGrupos: (p: Params) =>
     apiGet<Pagina<GrupoTotalZonas>>("zonas/totais/grupos", p),
   verificacoes: (p: Params) =>
@@ -188,7 +195,7 @@ export const api = {
     ),
   verificacoesSecao: (uf: string, mun: number, zona: number, secao: number) =>
     apiGet<{ resumo: ResumoVerificacao; checagens: Checagem[] }>(
-      `verificacoes/secao/${uf}/${mun}/${zona}/${secao}`,
+      `verificacoes/secao/${encodeURIComponent(uf)}/${mun}/${zona}/${secao}`,
     ),
   biometriaSecoes: (p: Params) =>
     apiGet<Pagina<BiometriaSecao>>("urnas/biometria/secoes", p),
