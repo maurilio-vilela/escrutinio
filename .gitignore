@@ -38,3 +38,4 @@ next-env.d.ts
 data/fixtures/
 data/laudos.sqlite3
 data/logs/
+data/geo/

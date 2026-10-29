@@ -11,6 +11,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T20: malhas do IBGE com correspondência TSE → IBGE completa, mapa
+  coroplético por UF e município, páginas de repetições.
 - T19: página de dígitos com curvas observada × esperada, filtros na URL e
   lista de grupos.
 - T18: base do dashboard (tema, procedência, proxy da API, régua de raridade

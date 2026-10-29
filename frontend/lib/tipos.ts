@@ -285,3 +285,25 @@ export interface Laudo extends LaudoResumo {
   texto: string | null;
   json_entrada: Record<string, unknown> & { ressalvas: string[] };
 }
+
+export interface FeicaoGeo {
+  type: "Feature";
+  properties: {
+    cd_ibge: string;
+    nm: string | null;
+    sg_uf: string | null;
+    cd_municipio_tse?: number | null;
+  };
+  geometry: GeoJSON.Geometry;
+}
+
+export interface MalhaGeo {
+  type: "FeatureCollection";
+  features: FeicaoGeo[];
+  correspondencia?: {
+    municipios_ibge: number;
+    municipios_tse: number;
+    casados: number;
+    tse_sem_par: string[];
+  };
+}

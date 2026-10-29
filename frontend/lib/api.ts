@@ -14,6 +14,7 @@ import type {
   FichaSecao,
   Laudo,
   LaudoResumo,
+  MalhaGeo,
   Meta,
   MetricaDelta,
   Municipio,
@@ -133,6 +134,8 @@ export const api = {
   mapaUfs: () => apiGet<ContagemRegiao[]>("mapa/ufs"),
   mapaMunicipios: (uf?: string) =>
     apiGet<ContagemRegiao[]>("mapa/municipios", { uf }),
+  geoUfs: () => apiGet<MalhaGeo>("geo/ufs"),
+  geoMunicipios: (uf: string) => apiGet<MalhaGeo>("geo/municipios", { uf }),
   laudos: () => apiGet<LaudoResumo[]>("laudos"),
   laudo: (id: string) => apiGet<Laudo>(`laudos/${encodeURIComponent(id)}`),
 };

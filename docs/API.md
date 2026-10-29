@@ -29,6 +29,8 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 | `GET /secoes/{uf}/{municipio}/{zona}/{secao}` | Ficha da seção: turnos, votos, anomalias | — |
 | `GET /mapa/ufs` | Anomalias por UF | — |
 | `GET /mapa/municipios` | Anomalias por município | `uf`, `apenas_com_anomalia` |
+| `GET /geo/ufs` | Malha das UFs (IBGE) | — |
+| `GET /geo/municipios` | Malha dos municípios com o código TSE correspondente | `uf` |
 | `GET /relatorio` | Contrato `RelatorioAnomalias` do escopo | `nivel`, `uf`, `municipio`, `zona`, `top` |
 
 ## Processamento
