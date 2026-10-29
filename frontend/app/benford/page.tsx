@@ -25,6 +25,7 @@ import {
   thNum,
 } from "@/components/ui";
 import { CampoUfMunicipio } from "@/components/campo-uf-municipio";
+import { ComoFunciona, TabelaExplicativa } from "@/components/como-funciona";
 import { api, tentar } from "@/lib/api";
 import { NOMES_TESTE, nomeCurto, numero, pct, pValor, z } from "@/lib/formato";
 import type { BenfordItem, Teste } from "@/lib/tipos";
@@ -69,12 +70,28 @@ export default async function PaginaDigitos({
   };
   const cursor = param(sp, "cursor");
 
-  const [lista, candidatos, ufs, municipios] = await Promise.all([
-    tentar(api.benford({ ...filtros, limite: 25, cursor })),
-    tentar(api.candidatos()),
-    tentar(api.ufs()),
-    filtros.uf ? tentar(api.municipios(filtros.uf)) : Promise.resolve(null),
-  ]);
+  const [lista, candidatos, ufs, municipios, alarmesUd, testadosUd] =
+    await Promise.all([
+      tentar(api.benford({ ...filtros, limite: 25, cursor })),
+      tentar(api.candidatos()),
+      tentar(api.ufs()),
+      filtros.uf ? tentar(api.municipios(filtros.uf)) : Promise.resolve(null),
+      // Para o "Como funciona": alarmes e grupos testados do último dígito.
+      tentar(
+        api.benford({
+          teste: "ultimo_digito",
+          apenas_anomalias: true,
+          limite: 5,
+        }),
+      ),
+      tentar(
+        api.benford({
+          teste: "ultimo_digito",
+          apenas_testaveis: true,
+          limite: 1,
+        }),
+      ),
+    ]);
 
   const hrefBase = (
     extra: Record<string, string | number | boolean | undefined | null>,
@@ -103,6 +120,120 @@ export default async function PaginaDigitos({
       >
         <p>{EXPLICACAO[teste]}</p>
       </Cabecalho>
+
+      <ComoFunciona titulo="Como funciona a análise de dígitos">
+        <section>
+          <h3>A ideia</h3>
+          <p>
+            Quando alguém inventa ou ajusta números à mão, os algarismos
+            costumam sair com “vícios”: as pessoas preferem terminar em 0 ou 5,
+            evitam repetir o mesmo final e espalham os dígitos de um jeito
+            “redondo demais”. Contagens reais não têm essas preferências. Esta
+            página procura esses vícios nos votos de cada candidato.
+          </p>
+        </section>
+        <section>
+          <h3>Último dígito: o teste que gera alarme</h3>
+          <ul>
+            <li>
+              Para um candidato, num turno, em todas as seções de um município
+              (ou de uma UF), olhamos o algarismo das unidades dos votos: em 137
+              votos, o dígito é 7.
+            </li>
+            <li>
+              Só entram valores a partir de 10 votos e grupos com pelo menos 100
+              seções.
+            </li>
+            <li>
+              Numa contagem real, cada final (0 a 9) aparece perto de 10% das
+              vezes. O esperado, porém, é calculado a partir da própria
+              distribuição de votos do grupo, o que evita falsos alarmes em
+              lugares de votação muito pequena.
+            </li>
+            <li>
+              Vira alarme quando duas condições se somam: o desvio é <b>raro</b>{" "}
+              mesmo depois da correção para os milhares de grupos testados, e é{" "}
+              <b>grande o bastante</b> para importar, não só detectável. Em
+              média, até 1 em cada 20 alarmes pode ser acaso.
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h3>Lei de Benford (1º e 2º dígito): só informativa</h3>
+          <p>
+            É o teste famoso de fraude contábil, mas{" "}
+            <b>não serve para votos por seção</b>: as seções têm tamanhos
+            parecidos e os votos ficam numa faixa estreita. Nos dados reais,
+            praticamente todos os municípios “reprovariam” sem haver problema
+            nenhum. Por isso essas curvas aparecem nas abas ao lado só como
+            informação e nunca geram alarme.
+          </p>
+        </section>
+        <section>
+          <h3>Como ler esta página</h3>
+          <TabelaExplicativa
+            cabecalho={["Parte", "O que mostra"]}
+            linhas={[
+              [
+                "Filtros",
+                "Nível (município ou UF), UF, município, turno, candidato e se quer ver só alarmes.",
+              ],
+              [
+                "Gráfico",
+                "Barras: com que frequência cada dígito final apareceu. Linha tracejada: o esperado. Uma barra que se afasta muito da linha é um padrão raro.",
+              ],
+              [
+                "Tabela de grupos",
+                "Cada linha é um candidato, num turno, num lugar: o tamanho do desvio (MAD, comparado com o que o acaso daria), a raridade (p) e o selo de alarme.",
+              ],
+              [
+                "Aplicabilidade",
+                "Adequada: o teste vale para o grupo. Limitada: os votos do candidato quase não variam de uma seção para outra (pouquíssimos valores diferentes), então os finais ficam presos a essa faixa estreita e o teste não é confiável; mesmo um p muito pequeno não vira alarme. Amostra insuficiente: menos de 100 seções com voto.",
+              ],
+            ]}
+          />
+        </section>
+        <section>
+          <h3>O que a análise encontrou</h3>
+          {alarmesUd.ok && testadosUd.ok ? (
+            <p>
+              Foram testados {numero(testadosUd.dados.total)} grupos no último
+              dígito, com <b>{alarmesUd.dados.total}</b>{" "}
+              {alarmesUd.dados.total === 1 ? "alarme" : "alarmes"}
+              {alarmesUd.dados.itens.length > 0 && (
+                <>
+                  :{" "}
+                  {alarmesUd.dados.itens
+                    .map(
+                      (a) =>
+                        `${nomeCurto(a.nm_votavel ?? "")} no ${a.nr_turno}º turno em ${
+                          a.nm_municipio
+                            ? `${nomeCurto(a.nm_municipio)}/${a.sg_uf}`
+                            : `UF ${a.sg_uf}`
+                        }`,
+                    )
+                    .join("; ")}
+                </>
+              )}
+              . Um alarme indica que, naquele lugar, os finais dos votos fugiram
+              do padrão esperado. Não indica fraude: o próximo passo é conferir
+              os boletins dessas seções e considerar as explicações comuns (erro
+              de digitação em boletins recuperados, seções muito parecidas entre
+              si, simples acaso).
+            </p>
+          ) : (
+            <p>Os números desta análise não puderam ser carregados agora.</p>
+          )}
+        </section>
+        <section>
+          <h3>Limite</h3>
+          <p>
+            O teste de dígitos detecta números inventados ou ajustados à mão.
+            Outros tipos de problema ficam a cargo dos demais módulos:
+            repetições, variações entre turnos e repetições no Brasil.
+          </p>
+        </section>
+      </ComoFunciona>
 
       <nav
         aria-label="Testes"

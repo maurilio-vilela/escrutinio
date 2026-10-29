@@ -135,8 +135,10 @@ def _numeros_json(obj: Any) -> Iterator[float]:
 
 
 def numeros_permitidos(dados: Any) -> list[float]:
-    """Todos os números do JSON (inclusive os escritos dentro de textos)."""
-    valores = set(_numeros_json(dados)) | {float(x) for x in SEMPRE_PERMITIDOS}
+    """Todos os números do JSON (inclusive os escritos dentro de textos) e suas
+    magnitudes: "queda de 2.960.239" cita corretamente um valor −2960239."""
+    brutos = set(_numeros_json(dados))
+    valores = brutos | {abs(v) for v in brutos} | {float(x) for x in SEMPRE_PERMITIDOS}
     return sorted(valores)
 
 

@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.4.0] - 2026-10-29
+
+### Adicionado
+- Bloco "Como funciona" (recolhível) nas páginas de Dígitos e de Laudos. Na
+  de Dígitos, a contagem de grupos testados e os alarmes vêm da base (T31).
+
+### Alterado
+- Laudo com separador de milhar ("499.248") e quedas citadas pelo tamanho
+  ("queda de 2.960.239").
+
+### Corrigido
+- O verificador de números reprovava a magnitude de valores negativos
+  ("queda de 2.960.239" para −2960239) (T31).
+
 ## [1.3.0] - 2026-10-29
 
 ### Adicionado
