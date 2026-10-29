@@ -2,6 +2,28 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [Não publicado]
+
+### Adicionado
+- Candidaturas do TSE (`consulta_cand`, opcional): partido, nome de urna e
+  coligação em `dim_votavel` e nas respostas (T26).
+- `GET /votos/regioes`: votos de cada candidato nos dois turnos por UF ou
+  município, com share, vencedor, margem e diferenças (T26).
+- Comparativo por seção (`/comparativo/secoes`, `.csv`, `/resumo`): todas as
+  seções, 1º e 2º turno e diferença de abstenções, brancos, nulos e de cada
+  candidato; totais batem com os oficiais (T26).
+- Origem dos votos do 2º turno (`/comparativo/origem-votos`): balanço exato e
+  transferência estimada por regressão ecológica, livre e limitada a 0–100%
+  (ADR-013) (T26).
+- Repetições nacionais: o mesmo número de votos em seções de todo o Brasil,
+  por candidato e turno (ADR-012), com rotas próprias e caso A7 nas
+  fixtures (T26).
+- Contrato do relatório 1.1: `repeticoes_nacionais` e `comparativo_turnos`;
+  o laudo ganhou as seções correspondentes (T26).
+
+### Corrigido
+- Testes liam a `ANTHROPIC_API_KEY` do `.env` local (T26).
+
 ## [1.0.0] - 2026-10-28
 
 Primeira versão completa: ETL, motor estatístico, API, laudo LLM e dashboard,

@@ -22,6 +22,11 @@ class Candidato(BaseModel):
     qt_votos_total: int
     share_validos: float | None
     finalista: bool
+    nm_urna: str | None = None
+    nr_partido: int | None = None
+    sg_partido: str | None = None
+    nm_partido: str | None = None
+    ds_coligacao: str | None = None
 
 
 class UF(BaseModel):
@@ -221,3 +226,124 @@ class ContagemRegiao(BaseModel):
     secoes_com_anomalia_delta: int
     max_z_delta: float | None
     total_anomalias: int
+
+
+# ------------------------------------------------- votos e comparativo (T26)
+class VotoCandidatoRegiao(BaseModel):
+    nr_votavel: int
+    votos_t1: int | None
+    votos_t2: int | None
+    share_t1: float | None
+    share_t2: float | None
+    delta_votos: int | None
+    delta_share: float | None
+
+
+class VotosRegiao(BaseModel):
+    sg_uf: str
+    cd_municipio: int | None = None
+    nm_municipio: str | None = None
+    n_secoes: int
+    validos_t1: int | None
+    validos_t2: int | None
+    vencedor_t1: int | None
+    vencedor_t2: int | None
+    margem_t1: float | None
+    margem_t2: float | None
+    candidatos: list[VotoCandidatoRegiao]
+
+
+class VotoCandidatoSecao(BaseModel):
+    nr_votavel: int
+    finalista: bool
+    votos_t1: int | None
+    votos_t2: int | None
+    delta: int | None
+    delta_comparaveis: int | None = None
+
+
+class ComparativoSecao(BaseModel):
+    sg_uf: str
+    cd_municipio: int
+    nr_zona: int
+    nr_secao: int
+    nm_municipio: str | None
+    nr_local_votacao: int | None
+    situacao_reconciliacao: str
+    qt_aptos_t1: int | None
+    qt_aptos_t2: int | None
+    delta_aptos: int | None
+    qt_comparecimento_t1: int | None
+    qt_comparecimento_t2: int | None
+    delta_comparecimento: int | None
+    qt_abstencoes_t1: int | None
+    qt_abstencoes_t2: int | None
+    delta_abstencoes: int | None
+    qt_validos_t1: int | None
+    qt_validos_t2: int | None
+    delta_validos: int | None
+    qt_brancos_t1: int | None
+    qt_brancos_t2: int | None
+    delta_brancos: int | None
+    qt_nulos_t1: int | None
+    qt_nulos_t2: int | None
+    delta_nulos: int | None
+    votos_outros_t1: int | None
+    ganho_finalistas: int | None
+    fonte_outros_t1: int | None
+    fonte_abstencoes: int | None
+    fonte_brancos: int | None
+    fonte_nulos: int | None
+    fonte_aptos: int | None
+    residuo_balanco: int | None
+    candidatos: list[VotoCandidatoSecao]
+
+
+class TotaisTurnos(BaseModel):
+    t1: int | None
+    t2: int | None
+    delta: int | None
+    delta_comparaveis: int | None = None
+
+
+class ResumoComparativo(BaseModel):
+    n_secoes: int
+    n_secoes_comparaveis: int
+    aptos: TotaisTurnos
+    comparecimento: TotaisTurnos
+    abstencoes: TotaisTurnos
+    validos: TotaisTurnos
+    brancos: TotaisTurnos
+    nulos: TotaisTurnos
+    votos_outros_t1: int | None
+    candidatos: list[VotoCandidatoSecao]
+
+
+class RepeticaoNacionalItem(BaseModel):
+    nr_turno: int
+    nr_votavel: int
+    nm_votavel: str | None
+    sg_partido: str | None
+    qt_votos: int
+    secoes: int
+    esperado: float | None
+    excesso: float | None
+    z: float | None
+    p_value: float | None
+    q_value: float | None
+    testado: bool
+    anomalia: bool
+    n_ufs: int | None
+    n_municipios: int | None
+    n_zonas: int | None
+    zona_mais_frequente: str | None
+    secoes_na_zona_mais_frequente: int | None
+
+
+class SecaoComValor(BaseModel):
+    sg_uf: str
+    cd_municipio: int
+    nm_municipio: str | None
+    nr_zona: int
+    nr_secao: int
+    qt_votos: int

@@ -47,8 +47,7 @@ def candidatos(con: Con, turno: Turno = None) -> list[dict[str, object]]:
     f = Filtros().igual("nr_turno", turno)
     return linhas(
         con,
-        f"SELECT nr_turno, nr_votavel, nm_votavel, tipo, qt_votos_total, share_validos, "
-        f"finalista FROM dim_votavel {f.where} ORDER BY nr_turno, qt_votos_total DESC",
+        f"SELECT * FROM dim_votavel {f.where} ORDER BY nr_turno, qt_votos_total DESC",
         f.params,
     )
 

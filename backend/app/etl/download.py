@@ -1,4 +1,4 @@
-"""Download dos arquivos de votação por seção do TSE (T04).
+"""Download dos arquivos de votação por seção do TSE (T04) e das candidaturas (T26).
 
 - URL base configurável (`ELEICOES_TSE_URL_BASE`).
 - Cache: não baixa de novo se o arquivo local tem o mesmo tamanho e a mesma
@@ -22,7 +22,7 @@ from pathlib import Path
 import httpx
 
 from app.etl.carga_raw import sha256_arquivo
-from app.etl.layout import nome_zip_detalhe, nome_zip_votacao
+from app.etl.layout import nome_zip_candidatos, nome_zip_detalhe, nome_zip_votacao
 
 log = logging.getLogger(__name__)
 MANIFESTO = "manifesto_download.json"
@@ -48,6 +48,7 @@ def arquivos_do_ano(ano: int, url_base: str) -> list[tuple[str, str]]:
     return [
         (nome_zip_votacao(ano), f"{base}/votacao_secao/{nome_zip_votacao(ano)}"),
         (nome_zip_detalhe(ano), f"{base}/detalhe_votacao_secao/{nome_zip_detalhe(ano)}"),
+        (nome_zip_candidatos(ano), f"{base}/consulta_cand/{nome_zip_candidatos(ano)}"),
     ]
 
 
@@ -176,10 +177,17 @@ def baixar_ano(
     client = client or httpx.Client(timeout=httpx.Timeout(60.0, read=300.0))
     try:
         resultado = []
+        opcionais = {nome_zip_candidatos(ano)}
         for nome, url in arquivos_do_ano(ano, url_base):
-            item = baixar_arquivo(
-                client, url, destino / nome, manifesto, forcar=forcar, espera=espera
-            )
+            try:
+                item = baixar_arquivo(
+                    client, url, destino / nome, manifesto, forcar=forcar, espera=espera
+                )
+            except ErroDownload as e:
+                if nome not in opcionais:
+                    raise
+                log.warning("%s indisponível (%s); partidos aparecerão pelo número", nome, e)
+                continue
             dados = asdict(item)
             dados.pop("reaproveitado")
             manifesto[nome] = dados

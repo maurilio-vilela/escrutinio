@@ -189,10 +189,54 @@ Limite de sensibilidade: quedas de abstenção de 7 a 18 pontos em uma zona cujo
 desvio típico entre turnos é de ~4 pontos (z de −2,4 a −5,9) **não** são
 distinguidas do acaso após a correção para dezenas de milhares de testes.
 
+## Repetições nacionais (T26, ADR-012)
+
+Pergunta: algum número exato de votos aparece, para um candidato e um turno,
+em mais seções do Brasil do que a forma da distribuição permite esperar?
+
+- **Histograma nacional.** Conta, para cada valor `v`, quantas seções
+  instaladas deram exatamente `v` votos ao candidato.
+- **Esperado.** Ajuste quadrático de `log(seções + 0,5)` nos vizinhos
+  `v±1..6`, sem o próprio `v`. Valores com menos de 30 seções na vizinhança
+  não são testados.
+- **Teste.** Binomial negativa com média igual ao esperado e variância igual
+  ao esperado mais a incerteza do ajuste. O p-value é unilateral (excesso) e
+  há BH a 5% sobre todos os valores dos dois turnos.
+- **Alarme.** q < 0,05 e pelo menos 5 seções acima do esperado.
+- **Dispersão.** Cada valor traz em quantas UFs, municípios e zonas aparece, e
+  a zona mais frequente. Um pico concentrado numa zona é padrão local (ver
+  repetições por zona); um pico espalhado é padrão nacional.
+
+## Comparativo entre turnos e origem dos votos (T26, ADR-013)
+
+Descritivo, sem alarmes.
+
+- **Por seção e por candidato.** O comparativo traz 1º turno, 2º turno e
+  diferença de aptos, comparecimento, abstenções, válidos, brancos, nulos e
+  votos de cada candidato. Quem não foi ao 2º turno tem 0 nele, e a diferença
+  é o que cedeu.
+- **Todas as seções.** O relatório cobre todas as seções. Os totais e as
+  diferenças totais (2º menos 1º) batem exatamente com os totais oficiais por
+  votável. A soma das diferenças só das seções presentes nos dois turnos é
+  informada à parte (`delta_comparaveis`).
+- **Balanço exato.** `ganho dos finalistas = demais candidatos do 1º turno +
+  queda das abstenções + queda dos brancos + queda dos nulos + variação de
+  aptos + resíduo`. O resíduo é zero nas seções presentes nos dois turnos.
+  Nas demais (não instaladas ou sem um dos turnos) ele mostra a diferença que
+  a contabilidade não explica.
+- **Divisão por candidato, estimada.** Regressão ecológica de Goodman entre as
+  seções regulares do escopo, sem intercepto, com erros-padrão HC1 e
+  intervalo de 95%. As taxas dos finalistas somam 100% por fonte.
+  - Hipótese: a taxa é a mesma em todas as seções do escopo.
+  - Taxa fora de 0–100% (folga de 5 pontos) = estimativa não plausível ali.
+  - Fontes líquidas: um eleitor que votou em branco no 1º turno e se absteve
+    no 2º não aparece como movimento.
+
 ## Nível de significância unificado
 
-Os três módulos usam taxa de falsas descobertas de 5% (`BENFORD_ALFA`,
-`REPETICOES_ALFA`, `DELTAS_ALFA`). Em média, até 5% dos alarmes de cada módulo
+Os quatro módulos com alarmes usam taxa de falsas descobertas de 5%
+(`BENFORD_ALFA`, `REPETICOES_ALFA` — também nas repetições nacionais —,
+`DELTAS_ALFA`). Em média, até 5% dos alarmes de cada módulo
 podem ser falsos positivos.
 
 ## Limites
@@ -225,6 +269,7 @@ podem ser falsos positivos.
 |---|---:|---:|
 | Último dígito | 3.602 grupos adequados | 3 |
 | Repetições | 509.506 | 12 |
+| Repetições nacionais | 1.381 valores | 0 |
 | Variações entre turnos | cerca de 2 milhões | 135 em 111 seções, mais 1 salto a partir de zero |
 | Agregações (fora dos alarmes) | — | 41 seções não instaladas |
 

@@ -3,7 +3,8 @@
 Chave composta de seção em todas as tabelas: (sg_uf, cd_municipio, nr_zona, nr_secao).
 
 Core
-- dim_votavel       votáveis por turno (candidato, branco, nulo), totais e finalistas
+- dim_votavel       votáveis por turno (candidato, branco, nulo), totais, finalistas e
+                    partido (de `raw_candidatura`, quando carregada)
 - fact_secao_turno  uma linha por (turno, seção): aptos, comparecimento, válidos...
 - fact_votos        votos por (turno, seção, votável) com os ZEROS recompostos
 - dim_secao         uma linha por seção: presença e aptos nos dois turnos, situação
@@ -12,6 +13,10 @@ Mart
 - mart_secao_cruzada     1º x 2º turno lado a lado, com deltas
 - mart_finalistas_secao  votos e share dos finalistas nos dois turnos
 - mart_votos_wide        (turno, seção) com uma coluna por votável
+- mart_votos_municipio   votos por (turno, município, votável) e válidos do município
+- mart_comparativo_secao 1º x 2º turno por seção: abstenções, brancos, nulos e
+                         votos de cada candidato, com as diferenças e o balanço das
+                         fontes do ganho dos finalistas (T26)
 
 Situação da seção (`situacao_reconciliacao` em dim_secao):
 - 'normal'               presente nos dois turnos, aptos estáveis, instalada
@@ -76,6 +81,8 @@ def _sql_core(con: duckdb.DuckDBPyConnection) -> None:
         FROM t ORDER BY nr_turno, qt_votos_total DESC
         """
     )
+
+    _partidos(con)
 
     # Detalhe é a fonte de presença e de aptos; votos são a fonte dos válidos.
     con.execute(
@@ -199,6 +206,51 @@ def _sql_core(con: duckdb.DuckDBPyConnection) -> None:
     )
 
 
+def _partidos(con: duckdb.DuckDBPyConnection) -> None:
+    """Acrescenta partido e nome de urna a `dim_votavel`.
+
+    A ligação usa o SQ_CANDIDATO da votação (o mesmo número pode ter duas
+    candidaturas, como numa substituição) e, sem ele, o número do candidato.
+    Sem `raw_candidatura`, as colunas existem e ficam nulas.
+    """
+    r = con.execute(
+        "SELECT count(*) FROM information_schema.tables WHERE table_name = 'raw_candidatura'"
+    ).fetchone()
+    if not (r and r[0]):
+        con.execute(
+            "CREATE OR REPLACE TABLE dim_votavel AS SELECT *, "
+            "NULL::VARCHAR AS nm_urna, NULL::INTEGER AS nr_partido, "
+            "NULL::VARCHAR AS sg_partido, NULL::VARCHAR AS nm_partido, "
+            "NULL::VARCHAR AS ds_coligacao FROM dim_votavel"
+        )
+        return
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE dim_votavel AS
+        WITH sq AS (
+            SELECT nr_turno, nr_votavel, any_value(sq_candidato) AS sq
+            FROM raw_votacao_secao GROUP BY ALL
+        ),
+        c AS (
+            SELECT v.nr_turno, v.nr_votavel, rc.*,
+                   row_number() OVER (
+                       PARTITION BY v.nr_turno, v.nr_votavel
+                       ORDER BY rc.sq_candidato = sq.sq DESC NULLS LAST,
+                                rc.nr_turno = v.nr_turno DESC
+                   ) AS rk
+            FROM dim_votavel v JOIN sq USING (nr_turno, nr_votavel)
+            JOIN raw_candidatura rc ON rc.nr_candidato = v.nr_votavel
+            WHERE v.tipo = 'candidato'
+        )
+        SELECT v.*, c.nm_urna_candidato AS nm_urna, c.nr_partido, c.sg_partido,
+               c.nm_partido, c.ds_composicao_coligacao AS ds_coligacao
+        FROM dim_votavel v
+        LEFT JOIN c ON c.nr_turno = v.nr_turno AND c.nr_votavel = v.nr_votavel AND c.rk = 1
+        ORDER BY v.nr_turno, v.qt_votos_total DESC
+        """
+    )
+
+
 def _sql_mart(con: duckdb.DuckDBPyConnection) -> None:
     metricas = [
         "qt_aptos",
@@ -264,6 +316,106 @@ def _sql_mart(con: duckdb.DuckDBPyConnection) -> None:
         CREATE OR REPLACE TABLE mart_votos_wide AS
         PIVOT (SELECT nr_turno, {CHAVE}, 'v_' || nr_votavel AS votavel, qt_votos FROM fact_votos)
         ON votavel USING sum(qt_votos) GROUP BY nr_turno, {CHAVE}
+        """
+    )
+
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE mart_votos_municipio AS
+        WITH v AS (
+            SELECT nr_turno, sg_uf, cd_municipio, nr_votavel, sum(qt_votos)::BIGINT AS qt_votos
+            FROM fact_votos GROUP BY ALL
+        ),
+        t AS (
+            SELECT nr_turno, sg_uf, cd_municipio, any_value(nm_municipio) AS nm_municipio,
+                   count(*) AS n_secoes, sum(qt_validos)::BIGINT AS qt_validos,
+                   sum(qt_comparecimento)::BIGINT AS qt_comparecimento
+            FROM fact_secao_turno GROUP BY ALL
+        )
+        SELECT v.*, t.nm_municipio, t.n_secoes, t.qt_validos, t.qt_comparecimento
+        FROM v JOIN t USING (nr_turno, sg_uf, cd_municipio)
+        ORDER BY nr_turno, sg_uf, cd_municipio, nr_votavel
+        """
+    )
+
+    # Uma coluna por candidato: votos_<nr>_t1, votos_<nr>_t2, delta_<nr>. Quem
+    # não foi ao 2º turno tem 0 nele (seção presente) e delta = -votos do 1º.
+    # Os números vêm de dim_votavel (inteiros): a interpolação é segura.
+    candidatos = [
+        int(r[0])
+        for r in con.execute(
+            "SELECT nr_votavel FROM dim_votavel WHERE nr_turno = 1 AND tipo = 'candidato' "
+            "ORDER BY qt_votos_total DESC"
+        ).fetchall()
+    ]
+    finalistas = [
+        int(r[0])
+        for r in con.execute(
+            "SELECT DISTINCT nr_votavel FROM dim_votavel WHERE finalista ORDER BY 1"
+        ).fetchall()
+    ]
+    por_candidato = "".join(
+        f""",
+               sum(qt_votos) FILTER (WHERE nr_turno = 1 AND nr_votavel = {nr}) AS v{nr}_t1,
+               sum(qt_votos) FILTER (WHERE nr_turno = 2 AND nr_votavel = {nr}) AS v{nr}_t2"""
+        for nr in candidatos
+    )
+    colunas_candidato = "".join(
+        f""",
+               f.v{nr}_t1 AS votos_{nr}_t1,
+               CASE WHEN c.qt_comparecimento_t2 IS NOT NULL THEN coalesce(f.v{nr}_t2, 0)
+                    END AS votos_{nr}_t2,
+               CASE WHEN c.qt_comparecimento_t2 IS NOT NULL THEN coalesce(f.v{nr}_t2, 0)
+                    END - f.v{nr}_t1 AS delta_{nr}"""
+        for nr in candidatos
+    )
+
+    # Balanço contábil por seção, sobre TODAS as seções (o lado ausente de uma
+    # seção que só existe em um turno conta como 0), para que as somas batam
+    # exatamente com os totais oficiais. ganho = fontes + resíduo; positivo =
+    # a fonte cedeu votos aos finalistas, negativo = recebeu.
+    def z(col: str) -> str:
+        return f"coalesce({col}, 0)"
+
+    ganho = " + ".join(f"({z(f'f.v{nr}_t2')} - {z(f'f.v{nr}_t1')})" for nr in finalistas) or "0"
+    fontes = {
+        "fonte_outros_t1": z("f.votos_outros_t1"),
+        "fonte_abstencoes": f"{z('c.qt_abstencoes_t1')} - {z('c.qt_abstencoes_t2')}",
+        "fonte_brancos": f"{z('c.qt_brancos_t1')} - {z('c.qt_brancos_t2')}",
+        "fonte_nulos": f"{z('c.qt_nulos_t1')} - {z('c.qt_nulos_t2')}",
+        "fonte_aptos": f"{z('c.qt_aptos_t2')} - {z('c.qt_aptos_t1')}",
+    }
+    soma_fontes = " + ".join(f"({e})" for e in fontes.values())
+    balanco = (
+        f",\n               {ganho} AS ganho_finalistas"
+        + "".join(f",\n               {e} AS {k}" for k, e in fontes.items())
+        + f",\n               ({ganho}) - ({soma_fontes}) AS residuo_balanco"
+    )
+    nao_finalistas = (
+        f"nr_votavel NOT IN ({', '.join(map(str, finalistas))})" if finalistas else "TRUE"
+    )
+    b, n = NR_VOTAVEL_BRANCO, NR_VOTAVEL_NULO
+    con.execute(
+        f"""
+        CREATE OR REPLACE TABLE mart_comparativo_secao AS
+        WITH f AS (
+            SELECT {CHAVE}{por_candidato},
+                   sum(qt_votos) FILTER (WHERE nr_turno = 1 AND {nao_finalistas}
+                                          AND nr_votavel NOT IN ({b}, {n})) AS votos_outros_t1
+            FROM fact_votos GROUP BY ALL
+        )
+        SELECT c.sg_uf, c.cd_municipio, c.nr_zona, c.nr_secao, c.nm_municipio,
+               c.nr_local_votacao, c.situacao_reconciliacao, c.exterior,
+               c.qt_aptos_t1, c.qt_aptos_t2, c.delta_aptos,
+               c.qt_comparecimento_t1, c.qt_comparecimento_t2, c.delta_comparecimento,
+               c.qt_abstencoes_t1, c.qt_abstencoes_t2, c.delta_abstencoes,
+               c.qt_validos_t1, c.qt_validos_t2, c.delta_validos,
+               c.qt_brancos_t1, c.qt_brancos_t2, c.delta_brancos,
+               c.qt_nulos_t1, c.qt_nulos_t2, c.delta_nulos,
+               f.votos_outros_t1{colunas_candidato}{balanco}
+        FROM mart_secao_cruzada c
+        LEFT JOIN f USING ({CHAVE})
+        ORDER BY c.sg_uf, c.cd_municipio, c.nr_zona, c.nr_secao
         """
     )
 

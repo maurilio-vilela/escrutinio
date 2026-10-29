@@ -63,7 +63,7 @@ def test_soma_votos_bate_com_detalhe(con_raw: duckdb.DuckDBPyConnection) -> None
 
 def test_meta_carga_registra_fonte_e_hash(con_raw: duckdb.DuckDBPyConnection) -> None:
     rows = con_raw.execute("SELECT fonte, length(sha256_zip) FROM meta_carga").fetchall()
-    assert rows == [("sintetico", 64), ("sintetico", 64)]
+    assert rows == [("sintetico", 64)] * 3
 
 
 def test_layout_invalido_falha_com_mensagem(tmp_path: Path) -> None:

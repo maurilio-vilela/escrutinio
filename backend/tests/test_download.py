@@ -45,7 +45,11 @@ def _servidor(falhas: dict[str, int] | None = None, status: int = 200) -> httpx.
 def test_baixa_e_registra_manifesto(tmp_path: Path) -> None:
     t = _servidor()
     r = baixar_ano(2026, "https://cdn.exemplo/odsele", tmp_path, httpx.Client(transport=t))
-    assert [a.nome for a in r] == ["votacao_secao_2026_BR.zip", "detalhe_votacao_secao_2026.zip"]
+    assert [a.nome for a in r] == [
+        "votacao_secao_2026_BR.zip",
+        "detalhe_votacao_secao_2026.zip",
+        "consulta_cand_2026.zip",
+    ]
     assert all(not a.reaproveitado and len(a.sha256) == 64 for a in r)
     assert (tmp_path / "manifesto_download.json").exists()
     assert not list(tmp_path.glob("*.part"))
@@ -68,3 +72,17 @@ def test_tenta_novamente_em_erro_5xx(tmp_path: Path) -> None:
 def test_404_explica_o_que_fazer(tmp_path: Path) -> None:
     with pytest.raises(ErroDownload, match="ELEICOES_TSE_URL_BASE"):
         baixar_ano(2026, "https://x/o", tmp_path, httpx.Client(transport=_servidor(status=404)))
+
+
+def test_candidaturas_sao_opcionais_no_download(tmp_path: Path) -> None:
+    base = _servidor()
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if "consulta_cand" in req.url.path:
+            return httpx.Response(404)
+        return base.handle_request(req)
+
+    r = baixar_ano(
+        2026, "https://x/o", tmp_path, httpx.Client(transport=httpx.MockTransport(handler))
+    )
+    assert [a.nome for a in r] == ["votacao_secao_2026_BR.zip", "detalhe_votacao_secao_2026.zip"]

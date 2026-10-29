@@ -16,7 +16,7 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 |---|---|---|
 | `GET /health` | Saúde | — |
 | `GET /meta` | Fonte dos dados, cargas (SHA-256), reconciliação, última execução | — |
-| `GET /filtros/candidatos` | Votáveis por turno | `turno` |
+| `GET /filtros/candidatos` | Votáveis por turno, com partido, nome de urna e coligação | `turno` |
 | `GET /filtros/ufs` | UFs com contagens | — |
 | `GET /filtros/municipios` | Municípios | `uf` |
 | `GET /filtros/zonas` | Zonas com município principal | `uf` |
@@ -31,6 +31,14 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 | `GET /mapa/municipios` | Anomalias por município | `uf`, `apenas_com_anomalia` |
 | `GET /geo/ufs` | Malha das UFs (IBGE) | — |
 | `GET /geo/municipios` | Malha dos municípios com o código TSE correspondente | `uf` |
+| `GET /votos/regioes` | Votos de cada candidato nos dois turnos por UF ou por município da UF: share, vencedor, margem e diferenças | `uf` |
+| `GET /comparativo/secoes` | Comparativo por seção: 1º, 2º turno e diferença de aptos, comparecimento, abstenções, válidos, brancos, nulos e de cada candidato, com o balanço das fontes | `uf`, `municipio`, `zona`, `situacao`, `ordenar` (`secao`, métrica ou nº do candidato), `direcao` (`abs`, `desc`, `asc`) |
+| `GET /comparativo/secoes.csv` | O mesmo recorte, completo, em CSV (`;`, UTF-8 com BOM) | os mesmos |
+| `GET /comparativo/resumo` | Totais do recorte; `delta` = total do 2º − total do 1º (todas as seções) | `uf`, `municipio`, `zona`, `situacao` |
+| `GET /comparativo/origem-votos` | De onde vieram os votos acrescidos: balanço exato e transferência estimada por candidato | `uf`, `municipio`, `zona` |
+| `GET /repeticoes-nacionais` | Valores de votos testados no Brasil (alarmes primeiro) | `turno`, `candidato`, `apenas_anomalias` |
+| `GET /repeticoes-nacionais/histograma` | Histograma nacional completo de um candidato num turno, com esperado e teste | `turno`, `candidato` |
+| `GET /repeticoes-nacionais/secoes` | Seções com exatamente `valor` votos para o candidato | `turno`, `candidato`, `valor`, `uf` |
 | `GET /relatorio` | Contrato `RelatorioAnomalias` do escopo | `nivel`, `uf`, `municipio`, `zona`, `top` |
 
 ## Processamento
