@@ -29,6 +29,7 @@
 | T21 | ✅ concluída | [entregas/T21.md](entregas/T21.md) |
 | T22 | ✅ concluída | [entregas/T22.md](entregas/T22.md) |
 | T23 | ✅ concluída | [entregas/T23.md](entregas/T23.md) |
+| T25 | ✅ concluída | [entregas/T25.md](entregas/T25.md) |
 | T24 | ⏭️ próxima | — |
 Convenção: cada tarefa indica a **persona** que assume o controle, o
 entregável e o **critério de aceite** que o Tech Lead valida antes de

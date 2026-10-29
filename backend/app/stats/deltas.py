@@ -132,15 +132,18 @@ class NuloEmpirico:
 def ajustar_nulo(metrica: str, z: np.ndarray) -> NuloEmpirico:
     """Ajusta uma t de Student (máxima verossimilhança) aos z-scores de uma métrica.
 
-    Anomalias são raras e não deslocam o ajuste; se pesarem, o efeito é engrossar
-    as caudas, o que torna o teste mais conservador.
+    Acima de `AMOSTRA_NULO` valores, usa uma amostra **sistemática** dos valores
+    ordenados (quantis igualmente espaçados). Ela reproduz o ajuste com todos
+    os dados (na base de 2026, a mesma contagem de alarmes com diferença de no
+    máximo 1) e é determinística; amostras aleatórias faziam a contagem variar
+    de 22 a 38 na mesma métrica. Anomalias são raras e não deslocam o ajuste; se
+    pesarem, engrossam as caudas e o teste fica mais conservador.
     """
-    z = z[np.isfinite(z)]
-    amostra = (
-        z
-        if len(z) <= AMOSTRA_NULO
-        else np.random.default_rng(0).choice(z, AMOSTRA_NULO, replace=False)
-    )
+    z = np.sort(z[np.isfinite(z)])
+    if len(z) > AMOSTRA_NULO:
+        amostra = z[np.linspace(0, len(z) - 1, AMOSTRA_NULO).astype(int)]
+    else:
+        amostra = z
     gl, loc, escala = stats.t.fit(amostra)
     return NuloEmpirico(metrica, float(gl), float(loc), float(escala), len(z))
 

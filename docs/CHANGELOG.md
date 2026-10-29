@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Corrigido
+- Nulo empírico dos deltas dependia da ordem das linhas (resultado não
+  reprodutível); banco crescia a cada carga (T25).
 - Fontes de títulos, números e laudo não eram aplicadas (variáveis de
   `@theme inline`) (T22).
 - Validador de grounding interpretava trechos de hashes como notação
@@ -13,6 +15,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T25: medição de desempenho na base nacional (cerca de 2 min, 2 GB) e ETL
+  com troca atômica do banco.
 - T23: `make e2e` (fixtures → ETL → estatística → API → dashboard em produção)
   e container da API com o usuário do host.
 - T22: página de laudos com geração por escopo, leitura em formato de

@@ -75,3 +75,22 @@ def test_tabela_do_nulo_gravada(db_modelado: Path) -> None:
     con = duckdb.connect(str(db_modelado), read_only=True)
     metricas = {r[0] for r in con.execute("SELECT metrica FROM res_deltas_nulo").fetchall()}
     assert {"taxa_abstencao", "taxa_brancos_nulos", "share_10", "share_20"} == metricas
+
+
+def test_nulo_independe_da_ordem_das_linhas() -> None:
+    """Regressão: a mesma base em outra ordem deve gerar o mesmo nulo (e os mesmos alarmes)."""
+    rng = np.random.default_rng(5)
+    z = rng.standard_t(10, size=150_000)  # acima do tamanho da amostra
+    a = ajustar_nulo("m", z)
+    b = ajustar_nulo("m", rng.permutation(z))
+    assert (a.gl, a.loc, a.escala) == (b.gl, b.loc, b.escala)
+
+
+def test_amostra_sistematica_aproxima_ajuste_completo() -> None:
+    from scipy import stats
+
+    z = np.random.default_rng(9).standard_t(9, size=400_000)
+    completo = stats.t.fit(z)
+    nulo = ajustar_nulo("m", z)
+    assert nulo.gl == pytest.approx(completo[0], rel=0.05)
+    assert nulo.escala == pytest.approx(completo[2], rel=0.01)
