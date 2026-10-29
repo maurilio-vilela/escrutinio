@@ -11,6 +11,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T19: página de dígitos com curvas observada × esperada, filtros na URL e
+  lista de grupos.
 - T18: base do dashboard (tema, procedência, proxy da API, régua de raridade
   e visão geral) e `docs/DESIGN.md`.
 - T17: geração assíncrona de laudos pela API, persistência em SQLite com o

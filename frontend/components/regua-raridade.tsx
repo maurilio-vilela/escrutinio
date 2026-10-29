@@ -115,7 +115,7 @@ export function ReguaRaridade({
           {MARCOS.map((mk) => (
             <span
               key={mk.log}
-              className={`absolute whitespace-nowrap ${mk.sempre ? "" : "hidden md:inline"}`}
+              className={`absolute whitespace-nowrap ${mk.sempre ? "" : compacta ? "hidden" : "hidden md:inline"}`}
               style={{
                 left: `${(mk.log / LOG_MIN) * 100}%`,
                 transform: mk.log === 0 ? "none" : "translateX(-50%)",
