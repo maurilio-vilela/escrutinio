@@ -13,6 +13,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T23: `make e2e` (fixtures → ETL → estatística → API → dashboard em produção)
+  e container da API com o usuário do host.
 - T22: página de laudos com geração por escopo, leitura em formato de
   documento, verificação de números e JSON de entrada.
 - T21: página de variações entre turnos com dispersão, aba de agregações e
