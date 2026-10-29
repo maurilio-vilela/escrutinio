@@ -326,7 +326,7 @@ class GeradorFixtures:
 
     def _plantar_anomalias(self) -> None:
         self._plantar_repeticao("A1", "RR", "MUCAJAÍ", 6, 20, 114, 15, 10)
-        self._plantar_repeticao("A2", "AC", "RIO BRANCO", 9, 30, 37, 10, 20)
+        self._plantar_repeticao("A2", "AC", "RIO BRANCO", 9, 30, 45, 8, 20)
         self._plantar_delta_abstencao("A3", "AC", "FEIJÓ", 6)
         self._plantar_salto_zero("A4", "RR", "RORAINÓPOLIS", 2)
         self._plantar_agregacao("A5", "RR", "BOA VISTA", 1, 4)

@@ -1,6 +1,6 @@
 # Metodologia estatística
 
-**Versão:** 1.1 (T09, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
+**Versão:** 1.2 (T10, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
 
 Este documento descreve o que o motor estatístico calcula, por que, e quais
 são os limites de cada teste. Ele é a referência para interpretar a API, o
@@ -87,37 +87,63 @@ apontados. Na base real de 2026, 1 entre 3.602 testes adequados.
 Pergunta: há zonas com **mais seções do que o esperado** em que um candidato
 teve exatamente o mesmo número de votos `v`?
 
-### Modelo principal: expectativa local (beta-binomial)
+Testam-se todas as combinações (turno, candidato, zona, `v`) com
+`v ≥ REPETICOES_V_MIN` (padrão 5) que aparecem em pelo menos 2 seções da zona.
+Na base real de 2026 são cerca de 510 mil testes.
 
-Para cada turno, candidato e zona:
+### Dois modelos locais, ambos exigidos
 
-1. Ajusta-se uma beta-binomial aos votos do candidato nas seções da zona,
-   usando os válidos de cada seção como número de tentativas. Isso captura a
-   preferência local (`p`) e a heterogeneidade entre seções (`ρ`).
-2. Para cada valor `v ≥ REPETICOES_V_MIN` que aparece em pelo menos 2 seções
-   da zona: `esperado = Σ P(Xᵢ = v)` sobre as seções da zona.
-3. `z_local = (obs − esperado) / √Σ Pᵢ(1 − Pᵢ)` e `p_local = P(Poisson(esperado) ≥ obs)`.
-4. q-value por Benjamini-Hochberg sobre **todos** os testes da execução.
+**1. Beta-binomial da zona.** Ajusta-se uma beta-binomial aos votos do
+candidato nas seções da zona (válidos como tentativas), capturando preferência
+local `p` e heterogeneidade `ρ`. `esperado_local = Σᵢ P(Xᵢ = v)`;
+`z_local = (obs − esperado) / √Σ Pᵢ(1 − Pᵢ)`; `p_local` pela cauda de Poisson.
+Responde: "esta zona comporta tantas seções com `v` votos?".
 
-Por que não comparar com o Brasil diretamente: num reduto onde um candidato
-tem 70% dos votos, valores perto de 70% dos válidos se repetem naturalmente.
-Uma comparação nacional apontaria todos os redutos como anômalos. Ver ADR-008.
+**2. Vizinhança de valores.** `esperado_vizinhanca` = média das contagens em
+`v±1 … v±5` na mesma zona, mais uma pseudocontagem (suavização de Laplace);
+`p_vizinhanca` pela cauda de Poisson. Responde: "`v` é um pico em relação aos
+valores ao redor?".
+
+**Por que os dois.** A beta-binomial tem caudas finas. Seções atípicas (aldeias,
+presídios, seções muito pequenas ou muito grandes) ficam longe da média da zona
+e a beta-binomial as trata como raríssimas, mesmo sem nenhuma repetição
+suspeita. A vizinhança não sofre desse problema, mas sozinha não sabe se a
+zona comporta aquele patamar de votos. Exigir os dois isola o fenômeno pedido:
+um pico num número exato, improvável para aquela zona.
+
+A pseudocontagem evita expectativa zero em caudas vazias. Sem ela, 3 seções
+atípicas com o mesmo valor teriam q-value de 10⁻²⁴; com ela, a raridade passa a
+refletir a chance real de coincidência.
 
 ### Contexto: concentração em relação ao Brasil
 
-Também calculado, para responder à pergunta original ("50 seções com 114
-votos na mesma zona é normal?"):
+Calculado para responder à pergunta original do escopo ("50 seções com 114
+votos na mesma zona é normal?"), mas não usado no critério:
 
-- Seções do país são divididas em faixas (decis) de votos válidos.
-- `esperado_brasil = Σ_faixa n_zona,faixa × K_faixa(v) / N_faixa`, em que `K`
-  é o número de seções do país naquela faixa com exatamente `v` votos.
-- `z_brasil = (obs − esperado_brasil) / √variância hipergeométrica`.
-- `densidade = obs / seções da zona`.
+- As seções do país são divididas em decis de votos válidos (por turno).
+- `esperado_brasil = Σ_faixa n_zona,faixa × K_faixa(v) / N_faixa`.
+- `z_brasil` com variância binomial por faixa; `densidade = obs / seções da zona`;
+  `k_brasil` = seções do país com exatamente `v` votos para o candidato.
 
 ### Critério de anomalia
 
-`q_local < REPETICOES_ALFA` (padrão 0,01) **e** `obs ≥ REPETICOES_OBS_MIN`
-(padrão 3). O ranking é por `p_local`.
+`q_local < 0,05` **e** `q_vizinhanca < 0,05` **e** `obs ≥ 3`. Os q-values usam
+Benjamini-Hochberg sobre todos os testes da execução (taxa de falsas
+descobertas de 5%, `REPETICOES_ALFA`). O ranking usa
+`p_combinado = max(p_local, p_vizinhanca)`.
+
+Calibração:
+
+| Base | Testes | Alarmes |
+|---|---:|---:|
+| Fixtures sem nada plantado | 600+ | 0 |
+| Fixtures com gabarito | 6.190 | 6 (A1, A2 e 4 valores redondos criados pelo A6) |
+| Real 2026 | 509.506 | 12 |
+
+Limite de sensibilidade: na versão inicial das fixtures, 10 seções com 37 votos
+numa zona de 647 seções, em que o valor ocorria ~5 vezes por acaso, **não** eram
+distinguíveis do acaso após a correção para milhares de testes. Repetições
+discretas em zonas grandes podem passar despercebidas.
 
 ## Deltas entre 1º e 2º turno (T11)
 

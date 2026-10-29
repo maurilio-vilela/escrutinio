@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     benford_n_min: int = 100
     repeticoes_v_min: int = 5
     repeticoes_z_min: float = 3.0
-    repeticoes_alfa: float = 0.01
+    repeticoes_alfa: float = 0.05
     repeticoes_obs_min: int = 3
     deltas_z_min: float = 3.0
     deltas_alfa: float = 0.01

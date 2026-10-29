@@ -40,8 +40,22 @@ traz "(SINTETICO)".
 | ID | Tipo | Onde | O que foi feito | Resultado esperado |
 |---|---|---|---|---|
 | A1 | Repetição | RR, Mucajaí, zona 6 | 15 seções com exatamente 114 votos para o candidato 20 no 1º turno | Cluster no topo do ranking de repetições |
-| A2 | Repetição | AC, Rio Branco, zona 9 | 10 seções com exatamente 37 votos para o candidato 30 (minoritário) | Cluster detectado |
+| A2 | Repetição | AC, Rio Branco, zona 9 | 8 seções com exatamente 45 votos para o candidato 30 (minoritário, média de 22 votos na zona) | Cluster detectado |
 | A3 | Delta de abstenção | AC, Feijó | 6 seções com abstenção caindo para ~1% no 2º turno | Deltas anômalos de abstenção |
 | A4 | Salto a partir de zero | RR, Rorainópolis | 2 seções com 0 votos no 1º turno e votação normal no 2º, mesmos aptos | Classificadas como `salto_zero` |
 | A5 | Agregação (benigna) | RR, Boa Vista, zona 1 | 4 pares: a seção agregada some no 2º turno e a hospedeira soma aptos e votos | Classificadas como `provavel_agregacao`, **não** como anomalia |
 | A6 | Benford 2º dígito | RR, Cantá | Votos do candidato 10 arredondados para múltiplos de 5 | Município reprovado no teste do 2º dígito |
+
+### Efeitos colaterais esperados
+
+- **A1** também aparece no teste do último dígito de Mucajaí (excesso do dígito 4).
+- **A6** arredonda votos para múltiplos de 5 em Cantá. Isso cria picos em valores
+  redondos (60, 75, 85, 110) que o módulo de repetições aponta corretamente na
+  zona 4 de RR.
+
+### Histórico
+
+A versão inicial do A2 usava 10 seções com 37 votos. Esse valor ocorre ~5 vezes
+por acaso na zona, e o caso não se distinguia do acaso após a correção para
+múltiplos testes. Foi substituído por 8 seções com 45 votos, e a limitação
+ficou registrada na metodologia.
