@@ -7,7 +7,8 @@
 | Tarefa | Status | Registro |
 |---|---|---|
 | T01 | ✅ concluída | [entregas/T01.md](entregas/T01.md) |
-| T02 | ⏭️ próxima | — |
+| T02 | ✅ concluída | [entregas/T02.md](entregas/T02.md) |
+| T03 | ⏭️ próxima | — |
 Convenção: cada tarefa indica a **persona** que assume o controle, o
 entregável e o **critério de aceite** que o Tech Lead valida antes de
 liberar a próxima. Uma tarefa por iteração.

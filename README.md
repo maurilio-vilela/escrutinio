@@ -39,6 +39,17 @@ make api API_PORT=8010
 make web API_PORT=8010 WEB_PORT=3010
 ```
 
+## Rodando com Docker
+
+```bash
+make up                              # API em :8000 e dashboard em :3000
+make up API_PORT=8010 WEB_PORT=3010  # portas alternativas
+make down
+```
+
+A pasta `data/` é montada no container da API, então o banco gerado
+localmente é reaproveitado.
+
 ## Estrutura
 
 ```
