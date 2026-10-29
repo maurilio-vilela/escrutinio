@@ -7,7 +7,7 @@ UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 PRECOMMIT ?= $(shell command -v pre-commit 2>/dev/null || echo $(HOME)/.local/bin/pre-commit)
 export PATH := $(HOME)/.local/bin:$(PATH)
 
-.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures laudo e2e
+.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures laudo e2e stack-build stack-deploy stack-ps stack-logs stack-rm
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -97,3 +97,25 @@ logs: ## Acompanha os logs dos containers
 
 ps: ## Lista os containers do projeto
 	docker compose ps
+
+# --- Docker Swarm (deploy/stack.yml, docs/DEPLOY.md) ---
+STACK ?= escrutinio
+TAG ?= latest
+
+stack-build: ## Gera as imagens de produção escrutinio-api e escrutinio-web (TAG=latest)
+	docker build -t escrutinio-api:$(TAG) backend
+	docker build -t escrutinio-web:$(TAG) frontend
+
+stack-deploy: ## Implanta no Docker Swarm. Ex.: make stack-deploy ESCRUTINIO_DADOS=/srv/escrutinio/data WEB_PORT=3000
+	STACK=$(STACK) TAG=$(TAG) WEB_PORT=$(WEB_PORT) ./deploy/implantar.sh
+
+stack-ps: ## Situação dos serviços e containers da stack
+	docker stack services $(STACK)
+	docker stack ps $(STACK) --no-trunc --format 'table {{.Name}}\t{{.CurrentState}}\t{{.Error}}'
+
+stack-logs: ## Logs da API e do site na stack
+	docker service logs --tail 100 $(STACK)_api
+	docker service logs --tail 100 $(STACK)_web
+
+stack-rm: ## Remove a stack (dados e segredo ficam)
+	docker stack rm $(STACK)

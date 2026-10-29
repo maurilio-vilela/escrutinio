@@ -22,3 +22,4 @@ a anterior quando a decisão muda.
 | [014](014-laudo-pdf-abnt.md) | Laudo em PDF no formato de relatório técnico-científico da ABNT | Aceita |
 | [015](015-boletim-de-urna-horario-biometria.md) | Boletim de Urna: horário de encerramento e biometria com comparação local | Aceita |
 | [016](016-verificacoes-automaticas.md) | Verificações automáticas dos alarmes | Aceita |
+| [017](017-docker-swarm.md) | Publicação em Docker Swarm, com a base preparada fora do servidor | Aceita |

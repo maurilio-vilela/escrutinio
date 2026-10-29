@@ -1,4 +1,5 @@
-# Dashboard Next.js em modo standalone. Imagem para uso local.
+# Dashboard Next.js em modo standalone. Imagem do docker compose (local) e do
+# Docker Swarm (deploy/stack.yml).
 FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -25,4 +26,7 @@ COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
 USER app
 EXPOSE 3000
+# Testa um arquivo estático: o site está de pé mesmo que a API esteja fora.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
+    CMD node -e "fetch('http://127.0.0.1:3000/logo.svg').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 CMD ["node", "server.js"]

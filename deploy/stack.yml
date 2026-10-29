@@ -1,0 +1,83 @@
+# Escrutínio no Docker Swarm (ADR-017, docs/DEPLOY.md).
+#
+# Implante com `make stack-deploy`, que confere os pré-requisitos e passa as
+# variáveis abaixo. O `docker stack deploy` não lê o .env: tudo vem do ambiente.
+#   ESCRUTINIO_DADOS  pasta absoluta no nó com eleicoes2026.duckdb, geo/ e
+#                     laudos.sqlite3 (obrigatória)
+#   WEB_PORT          porta publicada do site (padrão 3000)
+#   TAG, REGISTRY     versão e registro das imagens (padrão: latest, local)
+#   HOST_UID/GID      dono dos arquivos gravados em ESCRUTINIO_DADOS
+#
+# Só o site é publicado. A API fica na rede interna e o navegador a alcança
+# pelo proxy do Next (/api/...).
+
+services:
+  api:
+    image: ${REGISTRY:-}escrutinio-api:${TAG:-latest}
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      ELEICOES_AMBIENTE: producao
+      ELEICOES_DATA_DIR: /app/data
+      ELEICOES_DUCKDB_PATH: /app/data/eleicoes2026.duckdb
+    secrets:
+      - source: escrutinio_anthropic_api_key
+        target: anthropic_api_key
+    volumes:
+      - type: bind
+        source: ${ESCRUTINIO_DADOS:?defina ESCRUTINIO_DADOS}
+        target: /app/data
+    networks:
+      - interna
+    deploy:
+      replicas: 1
+      placement:
+        # A pasta de dados existe só neste nó.
+        constraints:
+          - node.role == manager
+      update_config:
+        # Os jobs de laudo ficam na memória do processo: nunca duas APIs ao
+        # mesmo tempo.
+        order: stop-first
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 256M
+
+  web:
+    image: ${REGISTRY:-}escrutinio-web:${TAG:-latest}
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - target: 3000
+        published: ${WEB_PORT:-3000}
+        protocol: tcp
+        mode: ingress
+    networks:
+      - interna
+    deploy:
+      replicas: 1
+      update_config:
+        # Sem estado: o novo sobe antes de o antigo sair, sem queda do site.
+        order: start-first
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+
+networks:
+  interna:
+    driver: overlay
+
+secrets:
+  escrutinio_anthropic_api_key:
+    external: true

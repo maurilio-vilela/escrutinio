@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.8.0] - 2026-10-29
+
+### Adicionado
+- Publicação em Docker Swarm (ADR-017, T35): `deploy/stack.yml`,
+  `deploy/implantar.sh` e os alvos `make stack-build`, `stack-deploy`,
+  `stack-ps`, `stack-logs` e `stack-rm`. Guia em `docs/DEPLOY.md`.
+- Chave do laudo como segredo do Swarm, lida pelo entrypoint da API.
+- `HEALTHCHECK` nas imagens da API e do site.
+
+### Corrigido
+- `/verificacoes` devolvia município, zona e seção como decimais (`34134.0`)
+  quando havia alarmes de dígitos sem seção.
+
 ## [1.7.0] - 2026-10-29
 
 ### Adicionado

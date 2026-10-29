@@ -102,6 +102,7 @@ de números.
 | `make pipeline-fixtures` | Fixtures + ETL + estatística, dados sintéticos |
 | `make api` / `make api-fixtures` / `make web` | Servidores de desenvolvimento |
 | `make up` / `make down` / `make logs` | Docker |
+| `make stack-build` / `make stack-deploy` / `make stack-ps` / `make stack-rm` | Docker Swarm (publicação; ver [docs/DEPLOY.md](docs/DEPLOY.md)) |
 | `make laudo` | Laudo pela linha de comando |
 | `make test` | Testes do back-end (pytest) e do front-end (Vitest) |
 | `make lint` | Lint, formatação e tipos |
