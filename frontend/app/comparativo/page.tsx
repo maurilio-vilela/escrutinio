@@ -23,6 +23,7 @@ import {
   th,
   thNum,
 } from "@/components/ui";
+import { CampoUfMunicipio } from "@/components/campo-uf-municipio";
 import { api, tentar } from "@/lib/api";
 import { NOMES_SITUACAO, nomeCurto, numero } from "@/lib/formato";
 import type { Candidato, ComparativoSecao } from "@/lib/tipos";
@@ -60,7 +61,9 @@ function Par({
       <span className="text-tinta-3 block text-[11px] whitespace-nowrap">
         {numero(t1)} → {numero(t2)}
       </span>
-      <span className="font-medium">{sinal(d)}</span>
+      <span className="font-medium" data-filtro={d ?? ""}>
+        {sinal(d)}
+      </span>
     </>
   );
 }
@@ -136,28 +139,12 @@ export default async function PaginaComparativo({
       </Cabecalho>
 
       <BarraFiltros acao="/comparativo">
-        <Campo rotulo="UF">
-          <Selecao
-            nome="uf"
-            valor={uf}
-            opcoes={(ufs.ok ? ufs.dados : []).map((u) => ({
-              valor: u.sg_uf,
-              rotulo: u.sg_uf === "ZZ" ? "Exterior" : u.sg_uf,
-            }))}
-          />
-        </Campo>
-        {municipios?.ok && (
-          <Campo rotulo="Município">
-            <Selecao
-              nome="municipio"
-              valor={municipio ? String(municipio) : undefined}
-              opcoes={municipios.dados.map((m) => ({
-                valor: String(m.cd_municipio),
-                rotulo: nomeCurto(m.nm_municipio),
-              }))}
-            />
-          </Campo>
-        )}
+        <CampoUfMunicipio
+          ufs={ufs.ok ? ufs.dados : []}
+          uf={uf}
+          municipio={municipio}
+          municipiosIniciais={municipios?.ok ? municipios.dados : []}
+        />
         {uf && (
           <Campo rotulo="Zona">
             <input
@@ -211,14 +198,18 @@ export default async function PaginaComparativo({
       </BarraFiltros>
 
       {resumo.ok ? (
-        <Painel titulo="Totais do recorte" className="mb-6">
+        <Painel
+          titulo="Totais do recorte"
+          className="mb-6"
+          explicacao="Votos de cada candidato, brancos e nulos, e eleitores que se abstiveram, compareceram ou estavam aptos, somando todas as seções do recorte escolhido nos filtros. A diferença é o total do 2º turno menos o do 1º: positiva, cresceu; negativa, diminuiu. Quem não foi ao 2º turno aparece com 0 nele."
+        >
           <Tabela legenda="Totais nos dois turnos" compacta>
             <thead>
               <tr>
-                <th className={th}></th>
-                <th className={thNum}>1º turno</th>
-                <th className={thNum}>2º turno</th>
-                <th className={thNum}>Diferença</th>
+                <th className={th}>Candidato ou item</th>
+                <th className={thNum}>1º turno (votos)</th>
+                <th className={thNum}>2º turno (votos)</th>
+                <th className={thNum}>Diferença (votos)</th>
               </tr>
             </thead>
             <tbody>
@@ -271,6 +262,17 @@ export default async function PaginaComparativo({
 
       <Painel
         titulo="Seção por seção"
+        explicacao={
+          <>
+            Uma linha por seção eleitoral. Em cada célula, a linha de cima
+            mostra o 1º turno → 2º turno e o número em destaque é a diferença
+            (2º menos 1º). Abstenções contam eleitores que não votaram; as
+            demais colunas contam votos. “Demais” são os votos do 1º turno nos
+            candidatos que não foram ao 2º. Clique no título de uma coluna para
+            ordenar todo o recorte por ela; o botão ao lado baixa todas as
+            seções em CSV.
+          </>
+        }
         acao={
           <a
             href={exportar}
@@ -291,6 +293,16 @@ export default async function PaginaComparativo({
               itens={secoes.dados.itens}
               finalistas={finalistas}
               outros={todos ? outros : []}
+              ordenar={ordenar}
+              direcao={direcao}
+              hrefOrdem={(o, d) =>
+                hrefCom("/comparativo", {
+                  ...filtros,
+                  todos,
+                  ordenar: o,
+                  direcao: d,
+                })
+              }
             />
             <Paginacao
               total={secoes.dados.total}
@@ -325,45 +337,131 @@ function Bolinha({ c }: { c?: Candidato }) {
   );
 }
 
+/**
+ * Cabeçalho que ordena no servidor (vale para o recorte inteiro, não só para
+ * a página): 1º clique crescente, 2º decrescente, 3º volta à ordem das seções.
+ */
+/** Coluna "Seção" fixa à esquerda quando a tabela rola (todos os candidatos). */
+const FIXA = "bg-superficie sticky left-0 z-10 pr-3";
+
+function ThOrdem({
+  chave,
+  ordenar,
+  direcao,
+  hrefOrdem,
+  numerica = true,
+  fixa = false,
+  children,
+}: {
+  chave: string;
+  fixa?: boolean;
+  ordenar: string;
+  direcao: string;
+  hrefOrdem: (o: string, d: string) => string;
+  numerica?: boolean;
+  children: React.ReactNode;
+}) {
+  const ativa = ordenar === chave && direcao !== "abs" ? direcao : null;
+  const proximo =
+    ativa === null
+      ? hrefOrdem(chave, "asc")
+      : ativa === "asc"
+        ? hrefOrdem(chave, "desc")
+        : hrefOrdem("secao", "asc");
+  const sentido = numerica
+    ? ativa === "asc"
+      ? "da menor para a maior diferença"
+      : "da maior para a menor diferença"
+    : ativa === "asc"
+      ? "de A a Z"
+      : "de Z a A";
+  return (
+    <th
+      className={`${numerica ? thNum : th} ${fixa ? FIXA : ""}`}
+      aria-sort={
+        ativa === "asc"
+          ? "ascending"
+          : ativa === "desc"
+            ? "descending"
+            : undefined
+      }
+    >
+      <Link
+        href={proximo}
+        scroll={false}
+        title={
+          ativa
+            ? `Ordenado ${sentido}, no recorte inteiro`
+            : "Ordenar o recorte inteiro"
+        }
+        className="hover:text-tinta"
+      >
+        {children}
+        <span
+          className={`ml-1 ${ativa ? "text-tinta" : "opacity-60"}`}
+          aria-hidden
+        >
+          {ativa === "asc" ? "▲" : ativa === "desc" ? "▼" : "↕"}
+        </span>
+      </Link>
+    </th>
+  );
+}
+
 function TabelaSecoes({
   itens,
   finalistas,
   outros,
+  ordenar,
+  direcao,
+  hrefOrdem,
 }: {
   itens: ComparativoSecao[];
   finalistas: Candidato[];
   outros: Candidato[];
+  ordenar: string;
+  direcao: string;
+  hrefOrdem: (o: string, d: string) => string;
 }) {
   const voto = (s: ComparativoSecao, nr: number) =>
     s.candidatos.find((c) => c.nr_votavel === nr);
+  const o = { ordenar, direcao, hrefOrdem };
   return (
-    <Tabela legenda="Comparativo por seção">
+    <Tabela legenda="Comparativo por seção" paginada>
       <thead>
         <tr>
-          <th className={th}>Seção</th>
-          <th className={thNum}>Abstenções</th>
-          <th className={thNum}>Brancos</th>
-          <th className={thNum}>Nulos</th>
+          <ThOrdem chave="secao" numerica={false} fixa {...o}>
+            Seção
+          </ThOrdem>
+          <ThOrdem chave="abstencoes" {...o}>
+            Abstenções
+          </ThOrdem>
+          <ThOrdem chave="brancos" {...o}>
+            Brancos
+          </ThOrdem>
+          <ThOrdem chave="nulos" {...o}>
+            Nulos
+          </ThOrdem>
           {finalistas.map((c) => (
-            <th key={c.nr_votavel} className={thNum}>
+            <ThOrdem key={c.nr_votavel} chave={String(c.nr_votavel)} {...o}>
               <span style={{ color: corPartido(c.sg_partido) }} aria-hidden>
                 ●{" "}
               </span>
               {rotuloCandidato(c)}
-            </th>
+            </ThOrdem>
           ))}
-          <th className={thNum}>Demais (1º)</th>
+          <th className={thNum}>Demais candidatos (votos no 1º)</th>
           {outros.map((c) => (
-            <th key={c.nr_votavel} className={thNum}>
+            <ThOrdem key={c.nr_votavel} chave={String(c.nr_votavel)} {...o}>
               {rotuloCandidato(c)}
-            </th>
+            </ThOrdem>
           ))}
         </tr>
       </thead>
       <tbody>
         {itens.map((s) => (
           <tr key={`${s.sg_uf}-${s.cd_municipio}-${s.nr_zona}-${s.nr_secao}`}>
-            <td className={td}>
+            <td className={`${td} ${FIXA}`}>
               <Link
                 className="hover:text-serie-1 whitespace-nowrap"
                 href={`/secoes/${s.sg_uf}/${s.cd_municipio}/${s.nr_zona}/${s.nr_secao}`}

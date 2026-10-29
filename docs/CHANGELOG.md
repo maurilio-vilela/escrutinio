@@ -2,6 +2,32 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.3.0] - 2026-10-29
+
+### Adicionado
+- Ordenação por coluna (A–Z e Z–A; números do menor para o maior e
+  vice-versa) em todas as tabelas completas.
+- No comparativo por seção, a ordenação pelo cabeçalho é feita no servidor e
+  vale para o recorte inteiro; a API aceita `ordenar=secao&direcao=desc`.
+- Busca de texto nas colunas de texto das tabelas com mais de 8 linhas (T29).
+
+- Explicativo em todos os quadros, tabelas, gráficos e mapas.
+- Votos nas tabelas: transferência estimada (votos da fonte e estimados) e
+  alarmes de variação (abstenções ou votos por trás de cada taxa, com a
+  base).
+- `make filtros`: verificação automática de todos os filtros na base servida.
+- Nova marca: **Escrutínio**, com logo em SVG e favicon.
+
+### Alterado
+- O campo Município carrega ao trocar a UF, sem precisar aplicar o filtro
+  antes. Contrato do relatório 1.2 (`votos_fonte`).
+- Interface e Markdown do laudo sem menção ao modelo de IA.
+- Conteúdo mais largo (100rem) e colunas laterais dos mapas maiores, sem
+  rolagem horizontal nas listas. Coluna "Seção" fixa no comparativo com
+  todos os candidatos.
+- O dashboard não mostra mais instruções de operação (`make`, chave de API,
+  `.env`); erros de servidor viram mensagem para o usuário final (T29).
+
 ## [1.2.0] - 2026-10-29
 
 ### Adicionado

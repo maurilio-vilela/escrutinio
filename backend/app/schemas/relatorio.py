@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-VERSAO_CONTRATO = "1.1"
+VERSAO_CONTRATO = "1.2"
 
 NivelEscopo = Literal["brasil", "uf", "municipio", "zona"]
 
@@ -176,6 +176,10 @@ class FonteVotos(BaseModel):
 class TransferenciaEstimada(BaseModel):
     fonte: Literal["outros_t1", "comparecimento", "brancos", "nulos"]
     descricao: str
+    votos_fonte: int = Field(
+        description="votos líquidos da fonte nas seções da estimativa (negativo = a fonte "
+        "encolheu e tirou votos)"
+    )
     pct_para_candidato: float = Field(description="% estimado da fonte que foi ao candidato")
     ic95_inferior_pct: float
     ic95_superior_pct: float

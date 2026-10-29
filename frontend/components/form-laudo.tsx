@@ -2,7 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { apiPost, ApiError } from "@/lib/api";
+import {
+  apiPost,
+  ApiError,
+  MSG_INDISPONIVEL,
+  mensagemUsuario,
+} from "@/lib/api";
 import type { LaudoResumo, UF } from "@/lib/tipos";
 import { classeSelect } from "./filtros";
 
@@ -31,8 +36,14 @@ export function FormLaudo({ ufs }: { ufs: UF[] }) {
       });
       router.push(`/laudos/${laudo.id}`);
     } catch (e) {
+      // 422 traz o motivo útil (ex.: "Informe a UF"); 503 sem chave, 409 etc.
+      // viram mensagem genérica, sem detalhes de configuração.
       setErro(
-        e instanceof ApiError ? e.message : "Não foi possível falar com a API.",
+        e instanceof ApiError
+          ? e.status === 503
+            ? "A geração de laudos está indisponível no momento. Tente novamente mais tarde."
+            : mensagemUsuario(e.status, e.message)
+          : MSG_INDISPONIVEL,
       );
       setEnviando(false);
     }

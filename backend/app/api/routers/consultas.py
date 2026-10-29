@@ -8,7 +8,7 @@ import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
 from app.api.consulta import Filtros, linhas, paginar
-from app.api.deps import exigir_tabela, get_con
+from app.api.deps import exigir_tabela, get_con, tabela_existe
 from app.schemas.api import (
     UF,
     Agregacao,
@@ -247,9 +247,82 @@ def listar_deltas(
         limite,
         cursor,
     )
+    _anexar_contagens(con, itens)
     return Pagina[DeltaItem](
         itens=[DeltaItem.model_validate(i) for i in itens], total=total, proximo_cursor=prox
     )
+
+
+# Métrica -> (expressão do numerador, rótulo, expressão da base, rótulo da base),
+# com {t} = 1 ou 2, sobre mart_comparativo_secao.
+_CONTAGENS: dict[str, tuple[str, str, str, str]] = {
+    "taxa_abstencao": ("qt_abstencoes_t{t}", "abstenções", "qt_aptos_t{t}", "aptos"),
+    "taxa_brancos_nulos": (
+        "qt_brancos_t{t} + qt_nulos_t{t}",
+        "votos brancos e nulos",
+        "qt_comparecimento_t{t}",
+        "comparecimento",
+    ),
+    "taxa_comparecimento": (
+        "qt_comparecimento_t{t}",
+        "comparecimento",
+        "qt_aptos_t{t}",
+        "aptos",
+    ),
+}
+
+
+def _anexar_contagens(con: duckdb.DuckDBPyConnection, itens: list[dict[str, object]]) -> None:
+    """Acrescenta a cada variação os números por trás da taxa (votos, abstenções)
+    e a base sobre a qual ela foi calculada, lidos do comparativo por seção."""
+    if not itens or not tabela_existe(con, "mart_comparativo_secao"):
+        return
+    colunas = {r[0] for r in con.execute("DESCRIBE mart_comparativo_secao").fetchall()}
+    nomes = {
+        int(nr): str(nm)
+        for nr, nm in con.execute(
+            "SELECT nr_votavel, coalesce(nm_urna, nm_votavel) FROM dim_votavel "
+            "WHERE nr_turno = 1 AND tipo = 'candidato'"
+        ).fetchall()
+    }
+    exprs: dict[str, tuple[str, str, str, str]] = dict(_CONTAGENS)
+    for i in itens:
+        m = str(i["metrica"])
+        if m.startswith("share_") and m[6:].isdigit():
+            nr = int(m[6:])
+            if f"votos_{nr}_t1" in colunas:
+                rot = f"votos de {nomes.get(nr, f'nº {nr}').title()}"
+                exprs[m] = (f"votos_{nr}_t{{t}}", rot, "qt_validos_t{t}", "válidos")
+    chaves = [(i["sg_uf"], i["cd_municipio"], i["nr_zona"], i["nr_secao"]) for i in itens]
+    sel = ", ".join(
+        f'{num.format(t=t)} AS "{m}|c{t}", {base.format(t=t)} AS "{m}|b{t}"'
+        for m, (num, _, base, _) in exprs.items()
+        for t in (1, 2)
+    )
+    marcadores = ", ".join(["(?, ?, ?, ?)"] * len(chaves))
+    linhas_mart = linhas(
+        con,
+        f"SELECT sg_uf, cd_municipio, nr_zona, nr_secao, {sel} FROM mart_comparativo_secao "
+        f"WHERE (sg_uf, cd_municipio, nr_zona, nr_secao) IN ({marcadores})",
+        [v for k in chaves for v in k],
+    )
+    por_chave = {
+        (r["sg_uf"], r["cd_municipio"], r["nr_zona"], r["nr_secao"]): r for r in linhas_mart
+    }
+    for i in itens:
+        m = str(i["metrica"])
+        r = por_chave.get((i["sg_uf"], i["cd_municipio"], i["nr_zona"], i["nr_secao"]))
+        if r is None or m not in exprs:
+            continue
+        _, rot, _, rot_base = exprs[m]
+        i.update(
+            contagem_t1=r[f"{m}|c1"],
+            contagem_t2=r[f"{m}|c2"],
+            rotulo_contagem=rot,
+            base_t1=r[f"{m}|b1"],
+            base_t2=r[f"{m}|b2"],
+            rotulo_base=rot_base,
+        )
 
 
 @deltas.get("/metricas", response_model=list[MetricaDelta])

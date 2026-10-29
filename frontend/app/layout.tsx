@@ -29,7 +29,8 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Auditoria 2026", template: "%s · Auditoria 2026" },
+  title: { default: "Escrutínio", template: "%s · Escrutínio" },
+  applicationName: "Escrutínio",
   description:
     "Auditoria estatística da votação por seção das Eleições Presidenciais 2026 (dados abertos do TSE).",
 };

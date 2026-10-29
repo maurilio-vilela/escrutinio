@@ -280,6 +280,8 @@ def _filtros(
 def _ordem(ordenar: str, direcao: str, candidatos: list[int]) -> str:
     chave = "sg_uf, cd_municipio, nr_zona, nr_secao"
     if ordenar == "secao":
+        if direcao == "desc":
+            return "sg_uf DESC, cd_municipio DESC, nr_zona DESC, nr_secao DESC"
         return chave
     if ordenar in _METRICAS:
         coluna = f"delta_{ordenar}"

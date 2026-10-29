@@ -67,7 +67,10 @@ export default async function DetalheRepeticao({
       </Cabecalho>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <Painel titulo="Observado contra o esperado">
+        <Painel
+          titulo="Observado contra o esperado"
+          explicacao="Quantas seções da zona tiveram exatamente esse número de votos para o candidato (observado), comparado com quantas seriam esperadas por cada modelo: a distribuição de votos da zona, os valores vizinhos e o padrão do Brasil."
+        >
           <ul
             className="space-y-3"
             aria-label="Seções com o valor: observado e esperados"
@@ -99,7 +102,7 @@ export default async function DetalheRepeticao({
             ))}
           </ul>
         </Painel>
-        <Painel>
+        <Painel explicacao="Medidas de quão raro é o agrupamento: z indica quantos desvios acima do esperado; p e q indicam a chance de acontecer por acaso (q já corrigida para muitos testes). A régua posiciona a raridade de “comum” a “1 em 1 trilhão”.">
           <div className="mb-3 flex justify-between">
             <span className="text-sm font-semibold">Estatísticas</span>
             <SeloAnomalia ativo={c.anomalia} />
@@ -138,12 +141,8 @@ export default async function DetalheRepeticao({
       <Painel
         titulo={`Seções do cluster · ${locais} ${locais === 1 ? "local" : "locais"} de votação`}
         className="mt-6"
+        explicacao="As seções que tiveram exatamente esse número de votos, com o local de votação de cada uma. Seções do mesmo local costumam ter eleitorado parecido: muitas seções do agrupamento num mesmo local tornam a coincidência menos surpreendente."
       >
-        <p className="text-tinta-2 mb-3 text-sm">
-          Seções do mesmo local de votação costumam ter eleitorado parecido.
-          Muitas seções do cluster num mesmo local tornam a coincidência menos
-          surpreendente.
-        </p>
         <Tabela legenda="Seções do cluster">
           <thead>
             <tr>

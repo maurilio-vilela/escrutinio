@@ -16,7 +16,7 @@ log = logging.getLogger("app")
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="Auditoria Estatística — Eleições 2026",
+        title="Escrutínio — Auditoria das Eleições Presidenciais 2026",
         version=__version__,
         description=(
             "API de análise estatística dos dados de votação por seção (TSE), cargo "

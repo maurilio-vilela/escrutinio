@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 import { AtualizarEnquanto } from "@/components/atualizar-enquanto";
 import { Erro, Painel } from "@/components/ui";
 import { api, tentar } from "@/lib/api";
-import { dataHora, numero } from "@/lib/formato";
+import { dataHora } from "@/lib/formato";
 import { SeloLaudo } from "@/components/selo-laudo";
 
 export const metadata: Metadata = { title: "Laudo" };
@@ -42,7 +42,7 @@ export default async function PaginaLaudo({
           )}
           {l.status === "erro" && (
             <div className="mt-4">
-              <Erro mensagem={`A geração falhou: ${l.erro}`} />
+              <Erro mensagem="Não foi possível gerar este laudo. Gere um novo em instantes." />
             </div>
           )}
           {l.texto && (
@@ -61,7 +61,10 @@ export default async function PaginaLaudo({
         </article>
 
         <aside className="flex flex-col gap-4">
-          <Painel titulo="Verificação">
+          <Painel
+            titulo="Verificação"
+            explicacao="Conferência automática do texto: todo número citado precisa existir no relatório estatístico, e o texto não pode afirmar fraude. Aqui aparece quantos números foram conferidos e se algo ficou sem lastro."
+          >
             <SeloLaudo l={l} />
             {g && (
               <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
@@ -85,21 +88,15 @@ export default async function PaginaLaudo({
               </p>
             )}
           </Painel>
-          <Painel titulo="Procedência">
+          <Painel
+            titulo="Procedência"
+            explicacao="De onde vem este laudo: qual execução da análise estatística ele descreve, a fonte dos dados e quando foi gerado."
+          >
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               <dt className="text-tinta-3">Execução</dt>
               <dd className="num truncate">{l.execucao_id}</dd>
               <dt className="text-tinta-3">Fonte</dt>
               <dd>{l.fonte === "sintetico" ? "dados sintéticos" : "TSE"}</dd>
-              <dt className="text-tinta-3">Modelo</dt>
-              <dd className="num">{l.modelo}</dd>
-              <dt className="text-tinta-3">Esforço</dt>
-              <dd>{l.esforco}</dd>
-              <dt className="text-tinta-3">Tokens</dt>
-              <dd className="num">
-                {numero(l.tokens_entrada)} entrada · {numero(l.tokens_saida)}{" "}
-                saída
-              </dd>
               <dt className="text-tinta-3">Criado</dt>
               <dd>{dataHora(l.criado_em)}</dd>
             </dl>
@@ -113,7 +110,10 @@ export default async function PaginaLaudo({
               </a>
             )}
           </Painel>
-          <Painel titulo="Ressalvas">
+          <Painel
+            titulo="Ressalvas"
+            explicacao="Limites que valem para qualquer leitura deste laudo."
+          >
             <ul className="text-tinta-2 list-disc space-y-1 pl-4 text-sm">
               {l.json_entrada.ressalvas.map((r) => (
                 <li key={r}>{r}</li>

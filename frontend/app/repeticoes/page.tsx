@@ -128,8 +128,11 @@ export default async function PaginaRepeticoes({
             : "Nenhuma repetição registrada com esses filtros."}
         </Vazio>
       ) : (
-        <Painel>
-          <Tabela legenda="Clusters de repetição">
+        <Painel
+          titulo="Zonas com o mesmo número de votos repetido"
+          explicacao="Cada linha é uma zona eleitoral em que um candidato teve exatamente o mesmo número de votos em mais seções do que o esperado. A tabela compara as seções observadas com o valor com o que os modelos esperam e dá a raridade. Clique numa zona para ver as seções."
+        >
+          <Tabela legenda="Clusters de repetição" paginada>
             <thead>
               <tr>
                 <th className={th}>Zona</th>

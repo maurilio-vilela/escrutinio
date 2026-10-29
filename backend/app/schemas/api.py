@@ -148,6 +148,13 @@ class DeltaItem(BaseModel):
     situacao_reconciliacao: str
     flag_aptos_divergentes: bool
     anomalia: bool
+    # Contagens por trás da taxa (T29): numerador e base nos dois turnos.
+    contagem_t1: int | None = None
+    contagem_t2: int | None = None
+    rotulo_contagem: str | None = None
+    base_t1: int | None = None
+    base_t2: int | None = None
+    rotulo_base: str | None = None
 
 
 class MetricaDelta(BaseModel):

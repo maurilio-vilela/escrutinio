@@ -53,6 +53,9 @@ laudo: ## Gera um laudo nacional com o LLM (requer ANTHROPIC_API_KEY). Ex.: make
 e2e: ## Teste ponta a ponta: fixtures -> ETL -> estatística -> API -> dashboard
 	./scripts/e2e.sh
 
+filtros: ## Verifica todos os filtros do dashboard na base servida (API e web no ar)
+	$(UV) run --project backend python scripts/verificar_filtros.py --api http://localhost:$(API_PORT) --web http://localhost:$(WEB_PORT)
+
 test: test-back test-front ## Roda todos os testes
 
 test-back:

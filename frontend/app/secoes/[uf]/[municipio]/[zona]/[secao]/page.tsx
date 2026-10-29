@@ -99,7 +99,10 @@ export default async function FichaSecao({ params }: { params: P }) {
       </Cabecalho>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Painel titulo="Os dois turnos">
+        <Painel
+          titulo="Os dois turnos"
+          explicacao="Os números gerais desta seção em cada turno: eleitores aptos, quantos compareceram e quantos se abstiveram, votos válidos, brancos e nulos, além da situação da urna."
+        >
           <Tabela legenda="Dados da seção por turno" compacta>
             <thead>
               <tr>
@@ -119,7 +122,10 @@ export default async function FichaSecao({ params }: { params: P }) {
             </tbody>
           </Tabela>
         </Painel>
-        <Painel titulo="Votos">
+        <Painel
+          titulo="Votos"
+          explicacao="Votos de cada candidato, brancos e nulos nesta seção, no 1º e no 2º turno. Quem não foi ao 2º turno aparece sem votos nele."
+        >
           <Tabela legenda="Votos por candidato e turno" compacta>
             <thead>
               <tr>
@@ -154,7 +160,11 @@ export default async function FichaSecao({ params }: { params: P }) {
         </Painel>
       </div>
 
-      <Painel titulo="Anomalias desta seção" className="mt-6">
+      <Painel
+        titulo="Anomalias desta seção"
+        className="mt-6"
+        explicacao="Os alarmes estatísticos que envolvem esta seção: variações extremas entre os turnos e repetições de votos na zona. Cada um indica um ponto a verificar no boletim de urna, não uma conclusão."
+      >
         {s.deltas.length === 0 && s.repeticoes.length === 0 ? (
           <Vazio>
             Esta seção não aparece em nenhum resultado gravado do motor

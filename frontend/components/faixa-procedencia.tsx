@@ -12,8 +12,8 @@ export function FaixaProcedencia({ meta }: { meta: Meta | null }) {
         className="bg-anomalia-fundo text-anomalia-texto px-4 py-2 text-sm md:px-8"
         role="alert"
       >
-        API indisponível. Inicie o back-end com{" "}
-        <code className="num">make api</code>.
+        Os dados estão temporariamente indisponíveis. Tente novamente em
+        instantes.
       </div>
     );
   }
@@ -51,7 +51,7 @@ export function FaixaProcedencia({ meta }: { meta: Meta | null }) {
             {dataHora(meta.ultima_execucao.concluida_em)}
           </span>
         ) : (
-          <span>Estatística ainda não executada (make stats)</span>
+          <span>Análise estatística ainda não concluída</span>
         )}
       </div>
     </>
