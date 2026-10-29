@@ -232,8 +232,8 @@ ressalvas metodológicas. Esse é **o único** objeto que o módulo LLM aceita.
   verifica que cada um existe no JSON de entrada (com tolerância de
   arredondamento). Laudo reprovado é regenerado uma vez; se falhar de novo,
   é salvo com `validacao_grounding = reprovado` e o front exibe aviso.
-- Resultado persistido em `laudos` com o JSON exato usado, para auditoria do
-  próprio laudo.
+- Resultado persistido em `data/laudos.sqlite3` (arquivo separado do DuckDB,
+  ver T17) com o JSON exato usado, para auditoria do próprio laudo.
 
 ---
 

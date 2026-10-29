@@ -39,6 +39,15 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 | `GET /jobs` | Histórico (memória da API) |
 | `GET /jobs/{id}` | Status, etapa, erro e últimas 40 linhas do log |
 
+## Laudos
+
+| Rota | Descrição |
+|---|---|
+| `POST /laudos` | Corpo `{"nivel": "brasil\|uf\|municipio\|zona", "uf", "municipio", "zona", "top"}`; 202 com o id; 503 sem `ANTHROPIC_API_KEY` |
+| `GET /laudos` | Lista (sem texto) |
+| `GET /laudos/{id}` | Laudo completo: texto, grounding, tokens e o JSON exato enviado ao modelo |
+| `GET /laudos/{id}/markdown` | Markdown com cabeçalho de procedência |
+
 ## Tempos na base real de 2026
 
 Entre 27 ms e 132 ms por requisição (499 mil seções, máquina local).

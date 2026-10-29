@@ -136,3 +136,11 @@ def test_criar_modelo_payload_sem_temperatura() -> None:
     assert "temperature" not in payload
     assert payload["output_config"] == {"effort": "high"}
     assert payload["fallbacks"] == "default"
+
+
+def test_hash_nao_vira_numero_nem_lastro() -> None:
+    sha = "c928321f63f2d0951abc10e5823ff00a8e1b2c3d4e5f60718293a4b5c6d7e8f9"
+    assert validar("valor 5823", {"sha256": sha}).aprovado is False
+    assert extrair_numeros("1,2 × 10^-999") == [] or all(
+        n.trecho != "1,2 × 10^-999" for n in extrair_numeros("1,2 × 10^-999")
+    )
