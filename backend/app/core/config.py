@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -35,9 +36,13 @@ class Settings(BaseSettings):
     deltas_salto_min: int = 100
     deltas_grupo_n_min: int = 30
 
-    # LLM (Época 4)
-    llm_model: str = "claude-sonnet-5-5"
-    llm_temperature: float = 0.0
+    # LLM do laudo (Época 4). Sem `temperature`: a API passou a rejeitar parâmetros
+    # de amostragem em 21/10/2026; o controle é o nível de esforço.
+    llm_model: str = "claude-opus-5-5"
+    llm_effort: str = "medium"
+    llm_max_tokens: int = 16000
+    llm_top_n: int = 10
+    anthropic_api_key: str | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
 
     @property
     def raw_dir(self) -> Path:

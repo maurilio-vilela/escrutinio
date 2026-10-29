@@ -21,7 +21,8 @@
 | T13 | ✅ concluída | [entregas/T13.md](entregas/T13.md) |
 | T14 | ✅ concluída | [entregas/T14.md](entregas/T14.md) |
 | T15 | ✅ concluída | [entregas/T15.md](entregas/T15.md) |
-| T16 | ⏭️ próxima | — |
+| T16 | ✅ concluída | [entregas/T16.md](entregas/T16.md) |
+| T17 | ⏭️ próxima | — |
 Convenção: cada tarefa indica a **persona** que assume o controle, o
 entregável e o **critério de aceite** que o Tech Lead valida antes de
 liberar a próxima. Uma tarefa por iteração.
@@ -110,5 +111,5 @@ layout real do CSV de 2026.
 | `REPETICOES_Z_MIN` | 3,0 | `.env` |
 | `DELTAS_Z_MIN` | 3,0 | `.env` |
 | `FAIXAS_COMPARECIMENTO` | decis por UF | `stats/common.py` |
-| `LLM_MODEL` | `claude-sonnet-5-5` | `.env` |
-| `LLM_TEMPERATURE` | 0 | `.env` |
+| `LLM_MODEL` | `claude-opus-5-5` | `.env` |
+| `LLM_EFFORT` | `medium` | `.env` |
