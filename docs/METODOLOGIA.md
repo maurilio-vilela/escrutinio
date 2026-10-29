@@ -1,6 +1,6 @@
 # Metodologia estatística
 
-**Versão:** 1.3 (T11, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
+**Versão:** 1.4 (T25, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
 
 Este documento descreve o que o motor estatístico calcula, por que, e quais
 são os limites de cada teste. Ele é a referência para interpretar a API, o
@@ -162,8 +162,10 @@ discretas em zonas grandes podem passar despercebidas.
 Os z-robustos têm caudas bem mais pesadas que a normal: na base real, |z| ≥ 5
 ocorre de 5 a 15 vezes mais do que a normal prevê. Usar a normal produziu 46%
 de falsas descobertas nas fixtures. Por isso, para cada métrica, ajusta-se por
-máxima verossimilhança uma **t de Student** aos próprios z-scores (amostra de
-até 100 mil), e o p-value bilateral vem dessa t. Os parâmetros ficam em
+máxima verossimilhança uma **t de Student** aos próprios z-scores, e o p-value
+bilateral vem dessa t. Acima de 100 mil valores, o ajuste usa uma amostra
+**sistemática** dos z ordenados (quantis igualmente espaçados): reproduz o
+ajuste com todos os dados e é determinística (ver T25). Os parâmetros ficam em
 `res_deltas_nulo`. Na base real os graus de liberdade ficam entre 10 e 15.
 
 **Anomalia:** `|z_robusto| ≥ 3` **e** `q < 0,05` (Benjamini-Hochberg por
@@ -181,7 +183,7 @@ métrica). Na prática, só passam desvios de 7 a 12 MADs na base real.
 | Base | Alarmes |
 |---|---:|
 | Fixtures com gabarito | 8 (6 do A3 e 2 do A4), nenhum falso |
-| Real 2026 | 144 linhas em 117 seções |
+| Real 2026 | 135 variações em 111 seções, mais 1 salto a partir de zero |
 
 Limite de sensibilidade: quedas de abstenção de 7 a 18 pontos em uma zona cujo
 desvio típico entre turnos é de ~4 pontos (z de −2,4 a −5,9) **não** são

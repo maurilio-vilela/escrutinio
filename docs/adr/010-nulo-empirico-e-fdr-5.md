@@ -24,3 +24,13 @@ diferente (1% ou 5%).
 - Base real: 144 alarmes de delta em 117 seções, todos com |z| ≥ 7.
 - Quedas moderadas (z entre 3 e 6) deixam de ser apontadas; o limite está
   documentado na metodologia.
+
+## Adendo (T25, 2026-10-28)
+
+O ajuste da t usava uma amostra **aleatória** de 100 mil z-scores. Como a ordem
+das linhas devolvidas pelo banco não é garantida, a mesma base gerava contagens
+diferentes (147 e 150), e sementes diferentes faziam a contagem de uma métrica
+variar de 22 a 38. O ajuste passou a usar uma amostra sistemática dos valores
+ordenados, que coincide com o ajuste completo (diferença máxima de 1 alarme por
+métrica) e é reprodutível. Contagem atual na base real: 135 variações extremas
+em 111 seções.
