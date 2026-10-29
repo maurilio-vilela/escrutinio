@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     ambiente: str = "dev"
     data_dir: Path = PROJECT_DIR / "data"
     duckdb_path: Path = PROJECT_DIR / "data" / "eleicoes2026.duckdb"
+    ano: int = 2026
     cors_origins: list[str] = ["http://localhost:3000"]
 
     # Parâmetros do motor estatístico (ver docs/BACKLOG.md)
@@ -30,6 +31,18 @@ class Settings(BaseSettings):
     # LLM (Época 4)
     llm_model: str = "claude-sonnet-5-5"
     llm_temperature: float = 0.0
+
+    @property
+    def raw_dir(self) -> Path:
+        return self.data_dir / "raw" / str(self.ano)
+
+    @property
+    def fixtures_dir(self) -> Path:
+        return self.data_dir / "fixtures" / str(self.ano)
+
+    @property
+    def fixtures_duckdb_path(self) -> Path:
+        return self.fixtures_dir / "eleicoes2026_fixtures.duckdb"
 
 
 @lru_cache
