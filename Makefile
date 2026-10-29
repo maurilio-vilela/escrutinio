@@ -1,0 +1,41 @@
+# Atalhos do projeto eleicoes2026. Execute `make help` para listar.
+# Alvos de Docker, ETL e stats entram nas tarefas T02, T06 e T12.
+
+API_PORT ?= 8000
+WEB_PORT ?= 3000
+UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
+
+.PHONY: help setup api web test test-back test-front lint lint-back lint-front format
+
+help: ## Lista os alvos disponíveis
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+setup: ## Instala dependências do back-end (uv) e do front-end (npm)
+	cd backend && $(UV) sync
+	cd frontend && npm install
+
+api: ## Sobe a API (padrão http://localhost:8000, docs em /docs). Porta: API_PORT=8010
+	cd backend && $(UV) run uvicorn app.main:app --reload --port $(API_PORT)
+
+web: ## Sobe o front-end (padrão http://localhost:3000). Porta: WEB_PORT=3010
+	cd frontend && API_URL=http://localhost:$(API_PORT) npm run dev -- -p $(WEB_PORT)
+
+test: test-back test-front ## Roda todos os testes
+
+test-back:
+	cd backend && $(UV) run pytest
+
+test-front:
+	cd frontend && npm test
+
+lint: lint-back lint-front ## Lint, formatação e checagem de tipos
+
+lint-back:
+	cd backend && $(UV) run ruff check . && $(UV) run ruff format --check . && $(UV) run mypy app
+
+lint-front:
+	cd frontend && npm run -s lint && npm run -s typecheck && npm run -s format:check
+
+format: ## Formata o código (ruff + prettier)
+	cd backend && $(UV) run ruff format . && $(UV) run ruff check --fix .
+	cd frontend && npm run -s format

@@ -1,6 +1,13 @@
 # Backlog de Execução
 
-**Status:** proposta v0.1 (aguardando aprovação)
+**Status:** aprovado em 2026-10-28 · em execução
+
+## Progresso
+
+| Tarefa | Status | Registro |
+|---|---|---|
+| T01 | ✅ concluída | [entregas/T01.md](entregas/T01.md) |
+| T02 | ⏭️ próxima | — |
 Convenção: cada tarefa indica a **persona** que assume o controle, o
 entregável e o **critério de aceite** que o Tech Lead valida antes de
 liberar a próxima. Uma tarefa por iteração.
@@ -13,7 +20,7 @@ Legenda de esforço: P (≤ 1 iteração curta) · M (1 iteração) · G (1 iter
 
 | # | Tarefa | Persona | Esforço | Critério de aceite |
 |---|---|---|---|---|
-| T01 | Scaffold do monorepo: `backend/` (uv, pyproject, FastAPI mínimo, ruff, mypy, pytest), `frontend/` (Next.js 15 + TS + Tailwind + Recharts), `.gitignore`, `.env.example`, `README.md`, `git init` | Tech Lead | M | `make test` verde nos dois lados; `GET /health` responde; `npm run build` passa |
+| T01 | Scaffold do monorepo: `backend/` (uv, pyproject, FastAPI mínimo, ruff, mypy, pytest), `frontend/` (Next.js 16 + TS + Tailwind + Recharts), `.gitignore`, `.env.example`, `README.md`, `git init` | Tech Lead | M | `make test` verde nos dois lados; `GET /health` responde; `npm run build` passa |
 | T02 | Docker Compose (api + web), Makefile com alvos `setup/etl/stats/api/web/test/lint` | Tech Lead | P | `docker compose up` sobe api e web; Makefile documentado no README |
 | T03 | CI local: pre-commit (ruff, prettier, eslint) e GitHub Actions opcional | Tech Lead | P | `pre-commit run --all-files` verde |
 

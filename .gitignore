@@ -30,3 +30,7 @@ next-env.d.ts
 .vscode/
 .idea/
 .DS_Store
+
+# Estado local de ferramentas do Claude Code
+.omc/
+.claude/settings.local.json

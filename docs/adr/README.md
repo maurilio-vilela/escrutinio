@@ -1,0 +1,15 @@
+# Registro de Decisões de Arquitetura (ADRs)
+
+Cada decisão relevante vira um arquivo `NNN-titulo.md` com contexto, decisão e
+consequências. ADRs não são editadas depois de aceitas; uma nova ADR substitui
+a anterior quando a decisão muda.
+
+| ADR | Título | Status |
+|---|---|---|
+| 001 | DuckDB como banco analítico | Aceita (ver ARQUITETURA §11) |
+| 002 | Toda estatística no back-end, LLM só redige, validador de grounding | Aceita (ver ARQUITETURA §11) |
+| 003 | Benford apenas em agregados, MAD como métrica principal | Aceita (ver ARQUITETURA §11) |
+| 004 | Z-scores relativos a grupo de referência local | Aceita (ver ARQUITETURA §11) |
+| 005 | Seções agregadas como categoria própria | Aceita (ver ARQUITETURA §11) |
+| [006](006-nextjs-16.md) | Next.js 16 em vez de 15 | Aceita |
+| [007](007-uv-gerenciador-python.md) | uv como gerenciador do ambiente Python | Aceita |

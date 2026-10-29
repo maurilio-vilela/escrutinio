@@ -1,0 +1,37 @@
+"""Configuração central lida de variáveis de ambiente (prefixo ELEICOES_)."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+PROJECT_DIR = BACKEND_DIR.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="ELEICOES_",
+        env_file=(PROJECT_DIR / ".env", BACKEND_DIR / ".env"),
+        extra="ignore",
+    )
+
+    ambiente: str = "dev"
+    data_dir: Path = PROJECT_DIR / "data"
+    duckdb_path: Path = PROJECT_DIR / "data" / "eleicoes2026.duckdb"
+    cors_origins: list[str] = ["http://localhost:3000"]
+
+    # Parâmetros do motor estatístico (ver docs/BACKLOG.md)
+    benford_n_min: int = 100
+    repeticoes_v_min: int = 5
+    repeticoes_z_min: float = 3.0
+    deltas_z_min: float = 3.0
+
+    # LLM (Época 4)
+    llm_model: str = "claude-sonnet-5-5"
+    llm_temperature: float = 0.0
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
