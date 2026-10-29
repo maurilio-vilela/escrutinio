@@ -238,8 +238,10 @@ class GeradorFixtures:
 
     def _plantar_delta_abstencao(self, aid: str, uf: str, mun: str, n: int) -> None:
         """No 2º turno, quase todos os aptos comparecem (abstenção ~1%); os votos
-        extras vão para o finalista 10."""
-        alvo = self._secoes_de(uf, mun)[5 : 5 + n]
+        extras vão para o finalista 10. Usa as seções de maior abstenção no 1º
+        turno, para que a queda seja extrema (~25 pontos percentuais)."""
+        candidatas = self._secoes_de(uf, mun)
+        alvo = sorted(candidatas, key=lambda s: sum(s.votos[1].values()) / s.aptos)[:n]
         for s in alvo:
             v = s.votos[2]
             extra = (s.aptos - 2) - sum(v.values())
@@ -249,8 +251,8 @@ class GeradorFixtures:
             AnomaliaPlantada(
                 aid,
                 "delta_abstencao",
-                f"{len(alvo)} seções de {mun}/{uf} com abstenção caindo para ~1% no "
-                "2º turno (votos extras para o candidato 10).",
+                f"{len(alvo)} seções de {mun}/{uf} (as de maior abstenção no 1º turno) com "
+                "abstenção caindo para ~1% no 2º turno (votos extras para o candidato 10).",
                 2,
                 [_chave(s) for s in alvo],
                 {"metrica": "taxa_abstencao"},

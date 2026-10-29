@@ -83,3 +83,22 @@ def test_manifesto_existe(dir_fixtures: Path) -> None:
     assert m["fonte"] == "sintetico"
     with zipfile.ZipFile(dir_fixtures / "votacao_secao_2026_BR.zip") as z:
         assert z.namelist() == ["votacao_secao_2026_BR.csv"]
+
+
+def test_extracao_refaz_quando_zip_e_mais_novo_mesmo_tamanho(tmp_path: Path) -> None:
+    """Regressão: republicação com o mesmo tamanho em bytes não pode usar o CSV antigo."""
+    import os
+    import time
+
+    from app.etl.carga_raw import extrair_csv
+
+    zp = tmp_path / "x.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("a.csv", "v\n120\n")
+    out = tmp_path / "out"
+    assert extrair_csv(zp, "a.csv", out).read_text() == "v\n120\n"
+    passado = time.time() - 60
+    os.utime(out / "a.csv", (passado, passado))
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("a.csv", "v\n392\n")  # mesmo tamanho
+    assert extrair_csv(zp, "a.csv", out).read_text() == "v\n392\n"

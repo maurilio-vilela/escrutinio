@@ -25,12 +25,13 @@ class Settings(BaseSettings):
 
     # Parâmetros do motor estatístico (ver docs/BACKLOG.md)
     benford_n_min: int = 100
+    benford_alfa: float = 0.05
     repeticoes_v_min: int = 5
     repeticoes_z_min: float = 3.0
     repeticoes_alfa: float = 0.05
     repeticoes_obs_min: int = 3
     deltas_z_min: float = 3.0
-    deltas_alfa: float = 0.01
+    deltas_alfa: float = 0.05
     deltas_salto_min: int = 100
     deltas_grupo_n_min: int = 30
 

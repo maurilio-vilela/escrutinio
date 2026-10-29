@@ -41,7 +41,7 @@ from app.stats.common import (
 
 log = logging.getLogger(__name__)
 
-ALFA_BENFORD: Final = 0.01
+ALFA_BENFORD: Final = 0.05
 MAD_LIMIAR: Final = FAIXAS_MAD[2][2]  # 0,012: acima disso, "não conformidade"
 ORDENS_MIN_1BL: Final = 2.0
 DP_MIN_ULTIMO: Final = 5.0  # abaixo disso, poucos valores distintos: teste limitado
@@ -174,7 +174,10 @@ def _qui_quadrado_linhas(m: FloatArray, esp: FloatArray) -> tuple[FloatArray, Fl
 
 
 def calcular_benford(
-    con: duckdb.DuckDBPyConnection, n_min: int, execucao_id: str = "manual"
+    con: duckdb.DuckDBPyConnection,
+    n_min: int,
+    execucao_id: str = "manual",
+    alfa: float = ALFA_BENFORD,
 ) -> pd.DataFrame:
     """Calcula os três testes de dígitos para todos os grupos e grava `res_benford`."""
     contagens = con.execute(_SQL_CONTAGENS).df()
@@ -244,7 +247,7 @@ def calcular_benford(
     res["anomalia"] = (
         (res["teste"] == "ultimo_digito")
         & (res["aplicabilidade"] == "adequada")
-        & (res["q_value"] < ALFA_BENFORD)
+        & (res["q_value"] < alfa)
         & (res["mad"] > MAD_LIMIAR)
     )
     res["execucao_id"] = execucao_id
