@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- T02: Dockerfiles da API e do dashboard, `docker-compose.yml` com
+  healthcheck e alvos `up`, `down`, `logs`, `ps` no Makefile.
 - T01: scaffold do monorepo com back-end FastAPI (`/health`, `/meta`),
   configuração por ambiente, testes, ruff e mypy estrito.
 - T01: front-end Next.js 16 com Tailwind 4, Recharts, Vitest, Prettier,

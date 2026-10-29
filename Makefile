@@ -5,7 +5,7 @@ API_PORT ?= 8000
 WEB_PORT ?= 3000
 UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 
-.PHONY: help setup api web test test-back test-front lint lint-back lint-front format
+.PHONY: help setup api web test test-back test-front lint lint-back lint-front format up down logs ps
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -39,3 +39,15 @@ lint-front:
 format: ## Formata o código (ruff + prettier)
 	cd backend && $(UV) run ruff format . && $(UV) run ruff check --fix .
 	cd frontend && npm run -s format
+
+up: ## Sobe API e dashboard no Docker (portas: API_PORT, WEB_PORT)
+	API_PORT=$(API_PORT) WEB_PORT=$(WEB_PORT) docker compose up -d --build
+
+down: ## Para os containers
+	docker compose down
+
+logs: ## Acompanha os logs dos containers
+	docker compose logs -f
+
+ps: ## Lista os containers do projeto
+	docker compose ps

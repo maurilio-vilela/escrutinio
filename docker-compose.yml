@@ -1,0 +1,36 @@
+# Execução local completa: API + dashboard.
+# Portas no host configuráveis por API_PORT e WEB_PORT (ver .env.example).
+name: eleicoes2026
+
+services:
+  api:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ELEICOES_DATA_DIR: /app/data
+      ELEICOES_DUCKDB_PATH: /app/data/eleicoes2026.duckdb
+      ELEICOES_CORS_ORIGINS: '["http://localhost:${WEB_PORT:-3000}"]'
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-8000}
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
