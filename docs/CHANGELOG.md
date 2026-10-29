@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- T06: carga raw no DuckDB com validação de layout, filtro de Presidente,
+  conferência de contagens e registro em `meta_carga`; `make etl`.
 - T05: gerador de dados sintéticos no layout do TSE 2026 com 6 anomalias
   plantadas, manifesto de gabarito e `make fixtures`.
 - T03: pre-commit com higiene de arquivos, bloqueio de arquivos grandes,
