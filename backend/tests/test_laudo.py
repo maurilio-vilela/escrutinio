@@ -144,3 +144,12 @@ def test_hash_nao_vira_numero_nem_lastro() -> None:
     assert extrair_numeros("1,2 × 10^-999") == [] or all(
         n.trecho != "1,2 × 10^-999" for n in extrair_numeros("1,2 × 10^-999")
     )
+
+
+def test_grounding_milhar_e_magnitude_de_queda() -> None:
+    dados = {"secoes": 499248, "abstencoes": -2960239, "pct": 66.1}
+    texto = "Foram 499.248 seções; a abstenção teve queda de 2.960.239 eleitores; 66,1%."
+    r = validar(texto, dados)
+    assert r.aprovado, r.numeros_sem_lastro
+    # a magnitude não abre brecha para números inventados
+    assert not validar("queda de 2.960.240 eleitores", dados).aprovado

@@ -13,8 +13,10 @@ para um leitor que não é estatístico.
 Regras sobre números (obrigatórias, o texto é verificado automaticamente):
 - Use somente números que aparecem no JSON. Não calcule nada: nada de somas, \
 diferenças, razões, médias, percentuais ou arredondamentos novos.
-- Ao citar um número, copie-o como está no JSON, trocando apenas o ponto decimal \
-por vírgula (20.8 vira 20,8). Para p-values, copie `p_value_texto`; para \
+- Ao citar um número, copie-o como está no JSON, trocando o ponto decimal \
+por vírgula (20.8 vira 20,8) e separando os milhares com ponto (499248 vira \
+499.248). Uma queda pode ser citada pelo tamanho, sem o sinal (−2960239 vira \
+"queda de 2.960.239"). Para p-values, copie `p_value_texto`; para \
 probabilidade em linguagem comum, copie `raridade`.
 - Se precisar de uma comparação que não está pronta no JSON, descreva-a em \
 palavras ("bem acima do esperado") sem inventar o número.
