@@ -1,6 +1,6 @@
 # Arquitetura — Auditoria Estatística das Eleições Presidenciais 2026
 
-**Status:** proposta v0.1 (aguardando aprovação)
+**Status:** aprovada v0.1 (2026-10-28)
 **Data:** 2026-10-28
 **Tech Lead / Arquiteto:** Agente Principal
 
@@ -60,7 +60,7 @@ revisa e valida antes de liberar a próxima.
 | Estatística | `scipy.stats`, `numpy`, `pandas` | Qui-quadrado, hipergeométrica, z-scores, MAD |
 | API | FastAPI + Pydantic v2 + Uvicorn | Tipagem forte, OpenAPI automático, async |
 | LLM | LangChain + `langchain-anthropic` (modelo padrão `claude-sonnet-5-5`, configurável por env) | Saída estruturada, troca de provedor sem reescrever a cadeia |
-| Front-end | Next.js 15 (App Router) + TypeScript + Tailwind CSS + Recharts | Exigido pelo brief; SSR para tabelas grandes, gráficos declarativos |
+| Front-end | Next.js 16 (App Router; ver ADR-006) + TypeScript + Tailwind CSS + Recharts | Exigido pelo brief; SSR para tabelas grandes, gráficos declarativos |
 | Mapas | Leaflet + GeoJSON de municípios (IBGE), com de-para TSE→IBGE | Mapa coroplético/térmico sem dependência de serviço pago |
 | Gerência de deps | `uv` (Python) e `npm` (Node 24) | Rápido e reprodutível (`uv.lock`, `package-lock.json`) |
 | Qualidade | `ruff`, `mypy`, `pytest`; `eslint`, `prettier`, `vitest` | Padrão de mercado |
@@ -266,6 +266,8 @@ de linhas, estados de carregamento e vazio em todas as telas.
 - **ADR-003** Benford apenas em agregados (município/UF), com MAD como métrica principal e ressalva sobre 1º dígito.
 - **ADR-004** Z-scores de deltas e repetições sempre relativos a um grupo de referência local (zona → município → UF).
 - **ADR-005** Seções agregadas tratadas como categoria própria, não como anomalia.
+- **ADR-006** Next.js 16 em vez de 15 (vulnerabilidades no PostCSS do Next 15).
+- **ADR-007** `uv` como gerenciador do ambiente Python.
 
 ---
 

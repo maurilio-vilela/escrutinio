@@ -1,0 +1,13 @@
+# Changelog
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+
+## [Não lançado]
+
+### Adicionado
+- T01: scaffold do monorepo com back-end FastAPI (`/health`, `/meta`),
+  configuração por ambiente, testes, ruff e mypy estrito.
+- T01: front-end Next.js 16 com Tailwind 4, Recharts, Vitest, Prettier,
+  cliente de API tipado e página inicial de status.
+- T01: Makefile, `.env.example`, README, ADR-006 e ADR-007.
+- Documento de arquitetura e backlog aprovados (v0.1).
