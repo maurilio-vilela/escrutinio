@@ -7,7 +7,7 @@ UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 PRECOMMIT ?= $(shell command -v pre-commit 2>/dev/null || echo $(HOME)/.local/bin/pre-commit)
 export PATH := $(HOME)/.local/bin:$(PATH)
 
-.PHONY: help setup api web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados
+.PHONY: help setup api web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -31,10 +31,18 @@ etl-fixtures: fixtures ## ETL sobre os dados sintéticos (banco em data/fixtures
 download: ## Baixa os arquivos do TSE (Presidente) para data/raw/2026, com cache
 	cd backend && $(UV) run python scripts/download_tse.py
 
-dados: download etl ## Baixa (se preciso) e processa os dados reais
+dados: download etl stats ## Baixa (se preciso), processa e analisa os dados reais
 
 etl: ## ETL sobre os dados reais do TSE em data/raw/2026 (banco em data/eleicoes2026.duckdb)
 	cd backend && $(UV) run python scripts/run_etl.py --origem tse
+
+stats: ## Motor estatístico sobre os dados reais; relatório em data/reports
+	cd backend && $(UV) run python scripts/run_stats.py --origem tse
+
+stats-fixtures: ## Motor estatístico sobre os dados sintéticos
+	cd backend && $(UV) run python scripts/run_stats.py --origem fixtures
+
+pipeline-fixtures: etl-fixtures stats-fixtures ## Fixtures + ETL + estatística, ponta a ponta
 
 test: test-back test-front ## Roda todos os testes
 
