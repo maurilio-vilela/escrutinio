@@ -21,6 +21,7 @@ import {
   th,
   thNum,
 } from "@/components/ui";
+import { AbasRepeticoes } from "@/components/abas-repeticoes";
 import { api, tentar } from "@/lib/api";
 import { nomeCurto, numero, pct, pValor, z } from "@/lib/formato";
 
@@ -63,6 +64,7 @@ export default async function PaginaRepeticoes({
           contexto.
         </p>
       </Cabecalho>
+      <AbasRepeticoes atual="zona" />
 
       <BarraFiltros acao="/repeticoes">
         <Campo rotulo="Turno">

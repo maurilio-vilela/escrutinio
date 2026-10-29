@@ -9,7 +9,7 @@ const API =
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:8000";
 const PERMITIDAS =
-  /^(meta|health|filtros|benford|repeticoes|deltas|agregacoes|secoes|mapa|relatorio|laudos|jobs|geo)(\/|$)/;
+  /^(meta|health|filtros|benford|repeticoes|repeticoes-nacionais|deltas|agregacoes|secoes|mapa|relatorio|laudos|jobs|geo|votos|comparativo)(\/|$)/;
 
 async function repassar(
   req: NextRequest,
@@ -32,12 +32,12 @@ async function repassar(
       body: req.method === "GET" ? undefined : await req.text(),
       cache: "no-store",
     });
-    return new Response(resp.body, {
-      status: resp.status,
-      headers: {
-        "content-type": resp.headers.get("content-type") ?? "application/json",
-      },
-    });
+    const headers: Record<string, string> = {
+      "content-type": resp.headers.get("content-type") ?? "application/json",
+    };
+    const anexo = resp.headers.get("content-disposition");
+    if (anexo) headers["content-disposition"] = anexo; // CSV do comparativo
+    return new Response(resp.body, { status: resp.status, headers });
   } catch {
     return Response.json(
       { detail: "A API não está acessível. Inicie-a com make api." },

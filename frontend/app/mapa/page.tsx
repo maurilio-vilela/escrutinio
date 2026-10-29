@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { AbasMapa } from "@/components/abas-mapa";
 import { hrefCom, param } from "@/components/filtros";
 import {
   MapaCoropletico,
@@ -87,6 +88,7 @@ export default async function PaginaMapa({
           use Tab para ver os números; clique para detalhar.
         </p>
       </Cabecalho>
+      <AbasMapa atual="alarmes" uf={uf} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         {uf && (

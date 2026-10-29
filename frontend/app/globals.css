@@ -29,6 +29,28 @@
   --seq-2: #3987e5;
   --seq-3: #1c5cab;
   --seq-4: #0d366b;
+  /* Partidos (pedido do usuário): azul = PL, vermelho = PT, ardósia = demais.
+     Tons próximos aos dos partidos. Validadas: ΔE de daltonismo 25,4 (claro)
+     e 23,1 (escuro) entre PL e PT.
+     O vermelho e o laranja de alarme nunca aparecem na mesma tela (telas de
+     votos não exibem alarmes).
+     Rampas: 1 = poucos votos (claro), 4 = muitos votos (escuro e intenso).
+     O tema escuro usa os mesmos valores, para a leitura ser a mesma. */
+  --part-pl: #0b4fc0;
+  --part-pt: #d0121e;
+  --part-outro: #6c7a85;
+  --rampa-pl-1: #6c9de9;
+  --rampa-pl-2: #2f6bd8;
+  --rampa-pl-3: #0b4fc0;
+  --rampa-pl-4: #062e73;
+  --rampa-pt-1: #ee7f86;
+  --rampa-pt-2: #e03842;
+  --rampa-pt-3: #d0121e;
+  --rampa-pt-4: #7c0911;
+  --rampa-outro-1: #dfe3e6;
+  --rampa-outro-2: #aab3ba;
+  --rampa-outro-3: #6c7a85;
+  --rampa-outro-4: #39444d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -52,10 +74,25 @@
     --aviso-fundo: #2b2410;
     --foco: #6da7ec;
     --seq-0: #1f2a31;
-    --seq-1: #184f95;
-    --seq-2: #2a78d6;
-    --seq-3: #5598e7;
-    --seq-4: #9ec5f4;
+    --seq-1: #86b6ef;
+    --seq-2: #3987e5;
+    --seq-3: #1c5cab;
+    --seq-4: #0d366b;
+    --part-pl: #0b4fc0;
+    --part-pt: #d0121e;
+    --part-outro: #6c7a85;
+    --rampa-pl-1: #6c9de9;
+    --rampa-pl-2: #2f6bd8;
+    --rampa-pl-3: #0b4fc0;
+    --rampa-pl-4: #062e73;
+    --rampa-pt-1: #ee7f86;
+    --rampa-pt-2: #e03842;
+    --rampa-pt-3: #d0121e;
+    --rampa-pt-4: #7c0911;
+    --rampa-outro-1: #dfe3e6;
+    --rampa-outro-2: #aab3ba;
+    --rampa-outro-3: #6c7a85;
+    --rampa-outro-4: #39444d;
   }
 }
 
@@ -79,10 +116,25 @@
   --aviso-fundo: #2b2410;
   --foco: #6da7ec;
   --seq-0: #1f2a31;
-  --seq-1: #184f95;
-  --seq-2: #2a78d6;
-  --seq-3: #5598e7;
-  --seq-4: #9ec5f4;
+  --seq-1: #86b6ef;
+  --seq-2: #3987e5;
+  --seq-3: #1c5cab;
+  --seq-4: #0d366b;
+  --part-pl: #0b4fc0;
+  --part-pt: #d0121e;
+  --part-outro: #6c7a85;
+  --rampa-pl-1: #6c9de9;
+  --rampa-pl-2: #2f6bd8;
+  --rampa-pl-3: #0b4fc0;
+  --rampa-pl-4: #062e73;
+  --rampa-pt-1: #ee7f86;
+  --rampa-pt-2: #e03842;
+  --rampa-pt-3: #d0121e;
+  --rampa-pt-4: #7c0911;
+  --rampa-outro-1: #dfe3e6;
+  --rampa-outro-2: #aab3ba;
+  --rampa-outro-3: #6c7a85;
+  --rampa-outro-4: #39444d;
 }
 
 @theme inline {
@@ -95,6 +147,9 @@
   --color-linha: var(--linha);
   --color-eixo: var(--eixo);
   --color-serie-1: var(--serie-1);
+  --color-part-pl: var(--part-pl);
+  --color-part-pt: var(--part-pt);
+  --color-part-outro: var(--part-outro);
   --color-anomalia: var(--anomalia);
   --color-anomalia-texto: var(--anomalia-texto);
   --color-anomalia-fundo: var(--anomalia-fundo);

@@ -8,6 +8,8 @@
 import type {
   BenfordItem,
   Candidato,
+  ComparativoSecao,
+  ComparativoTurnos,
   ContagemRegiao,
   DeltaItem,
   Agregacao,
@@ -21,7 +23,11 @@ import type {
   Pagina,
   RepeticaoDetalhe,
   RepeticaoItem,
+  RepeticaoNacionalItem,
+  ResumoComparativo,
+  SecaoComValor,
   UF,
+  VotosRegiao,
 } from "./tipos";
 
 export const API_URL =
@@ -138,4 +144,20 @@ export const api = {
   geoMunicipios: (uf: string) => apiGet<MalhaGeo>("geo/municipios", { uf }),
   laudos: () => apiGet<LaudoResumo[]>("laudos"),
   laudo: (id: string) => apiGet<Laudo>(`laudos/${encodeURIComponent(id)}`),
+  votosRegioes: (uf?: string) => apiGet<VotosRegiao[]>("votos/regioes", { uf }),
+  comparativoSecoes: (p: Params) =>
+    apiGet<Pagina<ComparativoSecao>>("comparativo/secoes", p),
+  comparativoResumo: (p: Params) =>
+    apiGet<ResumoComparativo>("comparativo/resumo", p),
+  origemVotos: (p: Params) =>
+    apiGet<ComparativoTurnos>("comparativo/origem-votos", p),
+  nacionais: (p: Params) =>
+    apiGet<Pagina<RepeticaoNacionalItem>>("repeticoes-nacionais", p),
+  histogramaNacional: (turno: number, candidato: number) =>
+    apiGet<RepeticaoNacionalItem[]>("repeticoes-nacionais/histograma", {
+      turno,
+      candidato,
+    }),
+  secoesComValor: (p: Params) =>
+    apiGet<Pagina<SecaoComValor>>("repeticoes-nacionais/secoes", p),
 };

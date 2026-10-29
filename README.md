@@ -19,6 +19,9 @@ redige um laudo neutro com um modelo de linguagem.
 | Dígitos | O último dígito dos votos de um candidato num município foge do esperado? (A curva de Benford do 1º e do 2º dígito é exibida como informação.) | [Metodologia](docs/METODOLOGIA.md) |
 | Repetições | Uma zona tem mais seções do que o esperado com **exatamente** o mesmo número de votos para um candidato? | idem |
 | Variações entre turnos | A abstenção, os brancos e nulos ou os votos de um finalista mudaram, entre os turnos, muito mais do que nas seções vizinhas? | idem |
+| Repetições no Brasil | Algum número exato de votos aparece, para um candidato e um turno, em mais seções do país do que a forma da distribuição permite? | [ADR-012](docs/adr/012-repeticoes-nacionais.md) |
+| Comparativo entre turnos (descritivo) | Em cada seção, quanto mudaram abstenções, brancos, nulos e os votos de cada candidato? De onde vieram os votos acrescidos a cada finalista? Exporta CSV com todas as seções. | [ADR-013](docs/adr/013-origem-dos-votos-regressao-ecologica.md) |
+| Mapa de votos (descritivo) | Como cada candidato e partido votou por UF e município, nos dois turnos, e quanto ganhou do 1º para o 2º? | — |
 
 ## Requisitos
 
