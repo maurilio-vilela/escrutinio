@@ -1,0 +1,54 @@
+# Modelo de dados (DuckDB)
+
+Chave composta de seção em todas as tabelas:
+`(sg_uf, cd_municipio, nr_zona, nr_secao)`. O número da zona é único dentro da
+UF e o da seção é único dentro da zona.
+
+Bancos:
+- dados reais: `data/eleicoes2026.duckdb` (`make etl`)
+- dados sintéticos: `data/fixtures/2026/eleicoes2026_fixtures.duckdb` (`make etl-fixtures`)
+
+## Camada raw (T06)
+
+| Tabela | Grão | Origem |
+|---|---|---|
+| `raw_votacao_secao` | turno × seção × votável (só votos > 0) | `votacao_secao_2026_BR.csv`, `CD_CARGO = 1` |
+| `raw_detalhe_votacao_secao` | turno × seção | `detalhe_votacao_secao_2026_BR.csv`, `CD_CARGO = 1` |
+| `meta_carga` | arquivo carregado | fonte (`tse`/`sintetico`), SHA-256, contagens, horário |
+
+## Camada core (T07)
+
+| Tabela | Grão | Destaques |
+|---|---|---|
+| `dim_votavel` | turno × votável | `tipo` (candidato/branco/nulo), total, `share_validos`, `finalista` |
+| `fact_secao_turno` | turno × seção | aptos, comparecimento, abstenções, válidos, brancos, nulos, taxas, situação de instalação, modelo da urna, horário de recebimento do BU |
+| `fact_votos` | turno × seção × votável | **zeros recompostos** (o TSE omite linhas com zero votos) |
+| `dim_secao` | seção | presença e aptos nos dois turnos, `delta_aptos`, `situacao_reconciliacao`, `exterior` |
+
+### `situacao_reconciliacao`
+
+| Valor | Regra | Tratamento no motor estatístico |
+|---|---|---|
+| `normal` | presente e instalada nos dois turnos, aptos dentro da tolerância | entra em todas as análises |
+| `ausente_t1` / `ausente_t2` | existe em só um turno | fora dos deltas; listada como provável agregação |
+| `nao_instalada` | `ST_SECAO_INSTALADA = 'Não'` em algum turno | fora dos deltas; provável agregação |
+| `hospedeira_agregacao` | aptos fora da tolerância e há seção ausente ou não instalada no mesmo local de votação | fora dos deltas; provável agregação |
+| `aptos_divergentes` | aptos fora da tolerância sem explicação no local | deltas de taxas mantidos, deltas absolutos sinalizados |
+
+Tolerância de aptos: `max(10, 5% dos aptos)`, calibrada nos dados reais
+(99,95% das seções variam até 10 aptos entre os turnos).
+
+## Camada mart (T07)
+
+| Tabela | Grão | Uso |
+|---|---|---|
+| `mart_secao_cruzada` | seção | métricas do 1º e do 2º turno lado a lado (`*_t1`, `*_t2`) e `delta_*` |
+| `mart_finalistas_secao` | seção × finalista | votos e share de válidos nos dois turnos, `delta_share` |
+| `mart_votos_wide` | turno × seção | uma coluna `v_<número>` por votável |
+
+## Relatórios
+
+| Tabela / arquivo | Conteúdo |
+|---|---|
+| `rel_reconciliacao` | métricas de consistência (presença, duplicidade, soma de votos × comparecimento etc.) |
+| `data/reports/reconciliacao_<fonte>.md` e `.json` | o mesmo, legível e em JSON |

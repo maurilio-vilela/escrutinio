@@ -139,6 +139,9 @@ testes sem depender do download.
 
 ## 6. Modelo de dados (DuckDB)
 
+> Implementado nas T06 e T07. A referência atualizada, com as tabelas reais e
+> as regras de reconciliação, está em [MODELO_DADOS.md](MODELO_DADOS.md).
+
 Chave composta de seção: `(sg_uf, cd_municipio, nr_zona, nr_secao)`.
 
 ### Camada raw (espelho do CSV, tipado)
