@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     llm_top_n: int = 10
     anthropic_api_key: str | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
 
+    # Capa e folha de rosto do laudo em PDF (ABNT): quem assina e onde.
+    relatorio_responsavel: str = "Escrutínio — Auditoria das Eleições Presidenciais 2026"
+    relatorio_local: str = "Brasil"
+
     @property
     def raw_dir(self) -> Path:
         return self.data_dir / "raw" / str(self.ano)

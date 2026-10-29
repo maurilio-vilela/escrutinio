@@ -19,3 +19,4 @@ a anterior quando a decisão muda.
 | [011](011-llm-opus-55-sem-temperatura.md) | Laudo com Claude Opus 5.5, sem parâmetros de amostragem | Aceita |
 | [012](012-repeticoes-nacionais.md) | Repetições nacionais com expectativa local em escala logarítmica | Aceita |
 | [013](013-origem-dos-votos-regressao-ecologica.md) | Origem dos votos do 2º turno: balanço exato e regressão ecológica | Aceita |
+| [014](014-laudo-pdf-abnt.md) | Laudo em PDF no formato de relatório técnico-científico da ABNT | Aceita |

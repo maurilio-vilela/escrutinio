@@ -90,7 +90,7 @@ export default async function PaginaLaudo({
           </Painel>
           <Painel
             titulo="Procedência"
-            explicacao="De onde vem este laudo: qual execução da análise estatística ele descreve, a fonte dos dados e quando foi gerado."
+            explicacao="De onde vem este laudo: qual execução da análise estatística ele descreve, a fonte dos dados e quando foi gerado. O PDF segue o formato de relatório técnico-científico da ABNT (capa, folha de rosto, resumo, sumário, seções numeradas e referências)."
           >
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               <dt className="text-tinta-3">Execução</dt>
@@ -101,13 +101,22 @@ export default async function PaginaLaudo({
               <dd>{dataHora(l.criado_em)}</dd>
             </dl>
             {l.status === "concluido" && (
-              <a
-                href={`/api/laudos/${l.id}/markdown`}
-                download={`laudo_${l.id}.md`}
-                className="text-serie-1 mt-3 inline-block text-sm"
-              >
-                Baixar em Markdown
-              </a>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a
+                  href={`/api/laudos/${l.id}/pdf`}
+                  download={`laudo_${l.id}.pdf`}
+                  className="bg-tinta text-plano rounded px-3 py-1.5 text-sm font-medium hover:opacity-90"
+                >
+                  Baixar PDF (relatório ABNT)
+                </a>
+                <a
+                  href={`/api/laudos/${l.id}/markdown`}
+                  download={`laudo_${l.id}.md`}
+                  className="border-linha text-tinta-2 hover:text-tinta rounded border px-3 py-1.5 text-sm"
+                >
+                  Markdown
+                </a>
+              </div>
             )}
           </Painel>
           <Painel

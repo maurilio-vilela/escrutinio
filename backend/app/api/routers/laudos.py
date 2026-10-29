@@ -11,13 +11,14 @@ from typing import Annotated, Any, Literal
 
 import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from langchain_core.language_models.chat_models import BaseChatModel
 from pydantic import BaseModel, Field
 
 from app.api.deps import exigir_tabela, get_con
 from app.core.config import Settings, get_settings
 from app.llm.chain import LaudoRecusado, criar_modelo, gerar_laudo
+from app.llm.pdf_abnt import Identificacao, gerar_pdf
 from app.llm.repositorio import RepositorioLaudos
 from app.schemas.relatorio import Escopo, RelatorioAnomalias
 from app.stats.runner import montar_relatorio
@@ -158,6 +159,38 @@ def obter_laudo(laudo_id: str, repo: Repo) -> dict[str, Any]:
     if r is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Laudo não encontrado.")
     return r
+
+
+@router.get("/{laudo_id}/pdf", response_class=Response)
+def exportar_pdf(laudo_id: str, repo: Repo) -> Response:
+    """Laudo em PDF no formato de relatório técnico-científico da ABNT
+    (NBR 10719 e 14724): capa, folha de rosto, resumo, sumário, seções
+    numeradas, tabelas com título e fonte e referências."""
+    r = repo.obter(laudo_id)
+    if r is None or r["status"] != "concluido" or not r.get("texto"):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Laudo não encontrado ou pendente.")
+    s = get_settings()
+    criado = datetime.fromisoformat(str(r["criado_em"]))
+    escopo = str(r["escopo_descricao"])
+    ident = Identificacao(
+        responsavel=s.relatorio_responsavel,
+        titulo="Laudo técnico de auditoria estatística",
+        subtitulo=f"Eleições presidenciais de {s.ano}: {escopo}",
+        local=s.relatorio_local,
+        ano=criado.year,
+        natureza=(
+            "Relatório técnico-científico de auditoria estatística dos dados de votação "
+            "por seção eleitoral do cargo de Presidente da República, 1º e 2º turnos, "
+            f"publicados pelo Tribunal Superior Eleitoral. Recorte: {escopo}. "
+            f"Execução estatística {r['execucao_id']}."
+        ),
+    )
+    pdf = gerar_pdf(str(r["texto"]), ident, criado)
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={"content-disposition": f'attachment; filename="laudo_{laudo_id}.pdf"'},
+    )
 
 
 @router.get("/{laudo_id}/markdown", response_class=PlainTextResponse)

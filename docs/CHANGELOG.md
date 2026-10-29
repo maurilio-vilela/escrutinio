@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.5.0] - 2026-10-29
+
+### Adicionado
+- Laudo em PDF no formato de relatório técnico-científico da ABNT
+  (`GET /laudos/{id}/pdf`, botão "Baixar PDF" na página do laudo) (ADR-014,
+  T32).
+- Citações autor-data e referências NBR 6023 nos laudos.
+
+### Alterado
+- O prompt do laudo segue a estrutura de relatório técnico (Resumo em
+  parágrafo único, Introdução, Metodologia, Resultados, Considerações
+  finais), com tabelas precedidas de título.
+
 ## [1.4.0] - 2026-10-29
 
 ### Adicionado

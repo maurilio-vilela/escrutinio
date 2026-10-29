@@ -62,6 +62,11 @@ def test_gera_persiste_e_exporta(client: TestClient) -> None:
     assert "modelo" not in md.text
     lista = client.get("/laudos").json()
     assert lista[0]["id"] == laudo["id"] and "texto" not in lista[0]
+    pdf = client.get(f"/laudos/{laudo['id']}/pdf")
+    assert pdf.status_code == 200
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.content.startswith(b"%PDF")
+    assert client.get("/laudos/inexistente/pdf").status_code == 404
 
 
 def test_reprovado_fica_marcado(client: TestClient) -> None:

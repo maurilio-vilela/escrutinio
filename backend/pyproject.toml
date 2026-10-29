@@ -1,6 +1,6 @@
 [project]
 name = "eleicoes2026-backend"
-version = "1.4.0"
+version = "1.5.0"
 description = "Auditoria estatística dos dados de votação por seção das Eleições Presidenciais 2026 (TSE)"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -17,6 +17,8 @@ dependencies = [
     "httpx>=0.27",
     "langchain-core>=0.3",
     "langchain-anthropic>=0.3",
+    "weasyprint==70.0",
+    "markdown==3.11",
 ]
 
 [dependency-groups]
@@ -26,6 +28,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "pandas-stubs>=2.2",
+    "types-markdown==3.10.2.20261007",
 ]
 # Dependências de LLM entram na Época 4 (T16): langchain, langchain-anthropic.
 

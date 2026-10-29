@@ -57,6 +57,10 @@ RESSALVA_SINTETICO = (
 )
 
 METODOLOGIA_RESUMO = {
+    "referencias": "Citações autorizadas (autor-data): último dígito (BEBER; SCACCO, "
+    "2012); Lei de Benford (NIGRINI, 2012); controle de falsas descobertas (BENJAMINI; "
+    "HOCHBERG, 1995); nulo empírico (EFRON, 2004); regressão ecológica (GOODMAN, 1953); "
+    "erros-padrão robustos HC1 (MACKINNON; WHITE, 1985); dados (BRASIL, 2026).",
     "digitos": "Último dígito dos votos de cada candidato por seção (valores >= 10), "
     "comparado a uma expectativa suave do próprio município ou UF.",
     "repeticoes": "Número de seções da zona com exatamente o mesmo número de votos para "

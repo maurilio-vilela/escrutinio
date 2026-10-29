@@ -52,6 +52,8 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 
 ## Laudos
 
+- `GET /laudos/{id}/pdf`: laudo em PDF, relatório técnico-científico ABNT (NBR 10719 e 14724; ver ADR-014).
+
 | Rota | Descrição |
 |---|---|
 | `POST /laudos` | Corpo `{"nivel": "brasil\|uf\|municipio\|zona", "uf", "municipio", "zona", "top"}`; 202 com o id; 503 sem `ANTHROPIC_API_KEY` |

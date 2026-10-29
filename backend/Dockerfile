@@ -9,6 +9,13 @@ ENV UV_COMPILE_BYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
+# Pango e fontes para o laudo em PDF (WeasyPrint): Liberation Serif é
+# métrica-compatível com Times New Roman (ABNT).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 \
+       libharfbuzz0b fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app/backend
 
 # Dependências primeiro, para aproveitar cache de camadas.
