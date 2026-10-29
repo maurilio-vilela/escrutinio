@@ -138,3 +138,46 @@ def membro_csv_votacao(ano: int) -> str:
 
 def membro_csv_detalhe(ano: int) -> str:
     return f"detalhe_votacao_secao_{ano}_BR.csv"
+
+
+# Candidaturas (consulta_cand): dá partido, federação e nome de urna a cada
+# número de candidato. Opcional: sem o arquivo, o partido aparece como o número.
+CANDIDATOS_OBRIGATORIAS: Final = frozenset(
+    {
+        "NR_TURNO",
+        "CD_CARGO",
+        "SQ_CANDIDATO",
+        "NR_CANDIDATO",
+        "NM_URNA_CANDIDATO",
+        "NR_PARTIDO",
+        "SG_PARTIDO",
+        "NM_PARTIDO",
+    }
+)
+CANDIDATOS_COLUNAS: Final = (
+    "ANO_ELEICAO",
+    "NR_TURNO",
+    "CD_CARGO",
+    "DS_CARGO",
+    "SQ_CANDIDATO",
+    "NR_CANDIDATO",
+    "NM_CANDIDATO",
+    "NM_URNA_CANDIDATO",
+    "DS_SITUACAO_CANDIDATURA",
+    "NR_PARTIDO",
+    "SG_PARTIDO",
+    "NM_PARTIDO",
+    "NM_FEDERACAO",
+    "SG_FEDERACAO",
+    "NM_COLIGACAO",
+    "DS_COMPOSICAO_COLIGACAO",
+    "DS_SIT_TOT_TURNO",
+)
+
+
+def nome_zip_candidatos(ano: int) -> str:
+    return f"consulta_cand_{ano}.zip"
+
+
+def membro_csv_candidatos(ano: int) -> str:
+    return f"consulta_cand_{ano}_BR.csv"

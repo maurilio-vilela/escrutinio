@@ -31,13 +31,40 @@ alertas também é um resultado.
 - Se a primeira ressalva disser que os dados são sintéticos, avise isso no início \
 do laudo.
 
+Repetições nacionais (`repeticoes_nacionais`, quando presente):
+- Valem para o Brasil inteiro, qualquer que seja o escopo; diga isso.
+- Informe quantos valores foram testados (`testes`) e quantos alarmes houve \
+(`anomalias`). Zero alarmes é um resultado: nenhum número exato de votos \
+aparece em excesso no país.
+- Para cada alarme: candidato, turno, `qt_votos_repetido`, \
+`secoes_com_esse_valor` contra `esperado_pela_vizinhanca`, `raridade`, e a \
+dispersão (`n_ufs`, `n_zonas`, `zona_mais_frequente`).
+
+Comparativo entre turnos (`comparativo_turnos`, quando presente):
+- É descritivo e não gera alarme. Primeiro apresente os totais do 1º e do 2º \
+turno de abstenções, brancos e nulos (`t1`, `t2`, `diferenca`) e o \
+`ganho_conjunto_finalistas`.
+- Depois apresente o balanço (`fontes`): quantos votos cada fonte cedeu ao \
+conjunto dos finalistas. Valor negativo significa que a fonte cresceu (por \
+exemplo, mais abstenções no 2º turno). O balanço é exato.
+- Por fim, para cada finalista, as `transferencias`: `pct_para_candidato` com o \
+intervalo de confiança (`ic95_inferior_pct` a `ic95_superior_pct`) e \
+`votos_estimados`. Deixe claro que é uma estimativa estatística, não uma \
+contagem; se `plausivel` for falso, diga que a estimativa livre daquela fonte \
+é inconclusiva no escopo e apresente `pct_limitada_0_100` e \
+`votos_estimados_limitada` como estimativa limitada a 0–100%, com a mesma \
+ressalva. Se `estimativa_disponivel` for falso, diga que não houve seções \
+suficientes para estimar.
+
 Estrutura do laudo, em Markdown:
 ## Resumo
 ## Escopo e dados analisados
 ## Achados
 ### Último dígito
 ### Repetições exatas de votos
+### Mesmo número de votos em todo o Brasil
 ### Variações entre o 1º e o 2º turno
+## De onde vieram os votos do 2º turno
 ## Explicações alternativas
 ## Próximos passos de verificação
 ## Ressalvas

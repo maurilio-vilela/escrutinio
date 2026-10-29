@@ -99,6 +99,13 @@ Legenda de esforço: P (≤ 1 iteração curta) · M (1 iteração) · G (1 iter
 | T24 | Documentação final: README de uso, `METODOLOGIA.md` v2, limites e ressalvas, guia de atualização dos dados | Tech Lead + Estatístico | P | Novo usuário consegue rodar seguindo só o README |
 | T25 | Desempenho com os 27 estados: tempos de ETL e stats, Parquet intermediário, ajustes de query | Eng. de Dados | M | ETL + stats completos em < 30 min em máquina local |
 
+## Época 7 — Pedidos após a 1.0.0 (2026-10-29)
+
+| # | Tarefa | Persona | Esforço | Critério de aceite |
+|---|---|---|---|---|
+| T26 | Partidos (consulta_cand), votos por região, comparativo 1º × 2º turno por seção e por candidato com balanço da origem dos votos, transferência estimada, repetições nacionais; tudo no laudo | Eng. de Dados + Estatístico + Back-end + Eng. de IA | G | Comparativo cobre todas as seções e bate com os totais oficiais; A7 detectada sem falsos positivos |
+| T27 | Mapa de votos por partido (1º, 2º turno e diferença), página do comparativo com origem dos votos e exportação, página de repetições nacionais | Front-end | G | Mapas por UF e município; relatório filtrável e exportável; histograma nacional com picos |
+
 ---
 
 ## Ordem de execução proposta

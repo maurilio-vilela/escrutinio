@@ -17,3 +17,5 @@ a anterior quando a decisão muda.
 | [009](009-digitos-benford-informativo.md) | Benford como informação; último dígito com expectativa suave gera anomalia | Aceita |
 | [010](010-nulo-empirico-e-fdr-5.md) | Nulo empírico t nos deltas e taxa de falsas descobertas de 5% em todos os módulos | Aceita |
 | [011](011-llm-opus-55-sem-temperatura.md) | Laudo com Claude Opus 5.5, sem parâmetros de amostragem | Aceita |
+| [012](012-repeticoes-nacionais.md) | Repetições nacionais com expectativa local em escala logarítmica | Aceita |
+| [013](013-origem-dos-votos-regressao-ecologica.md) | Origem dos votos do 2º turno: balanço exato e regressão ecológica | Aceita |

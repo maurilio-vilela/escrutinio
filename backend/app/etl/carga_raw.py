@@ -2,7 +2,9 @@
 
 Etapas: extrair o CSV do .zip, validar o cabeçalho, ler tudo como texto,
 filtrar Presidente (CD_CARGO = 1), tipar e gravar `raw_votacao_secao` e
-`raw_detalhe_votacao_secao`. Cada arquivo carregado é registrado em
+`raw_detalhe_votacao_secao`. As candidaturas (`raw_candidatura`, T26) são
+opcionais: sem o arquivo, a análise segue e o partido aparece como o número.
+Cada arquivo carregado é registrado em
 `meta_carga` com hash, contagens e origem (tse ou sintetico).
 """
 
@@ -18,13 +20,16 @@ from pathlib import Path
 import duckdb
 
 from app.etl.layout import (
+    CANDIDATOS_OBRIGATORIAS,
     CD_CARGO_PRESIDENTE,
     CSV_DELIM,
     CSV_ENCODING,
     DETALHE_OBRIGATORIAS,
     VOTACAO_OBRIGATORIAS,
+    membro_csv_candidatos,
     membro_csv_detalhe,
     membro_csv_votacao,
+    nome_zip_candidatos,
     nome_zip_detalhe,
     nome_zip_votacao,
 )
@@ -177,6 +182,34 @@ def carregar_detalhe(con: duckdb.DuckDBPyConnection, csv_path: Path) -> Resultad
     return _resultado(con, "raw_detalhe_votacao_secao", csv_path, fonte)
 
 
+def carregar_candidatos(con: duckdb.DuckDBPyConnection, csv_path: Path) -> ResultadoCarga:
+    cab = validar_cabecalho(csv_path, CANDIDATOS_OBRIGATORIAS)
+    fonte = _fonte_csv(csv_path)
+    colunas = ",\n  ".join(
+        [
+            _col(cab, "NR_TURNO", "TINYINT"),
+            _col(cab, "SQ_CANDIDATO", "BIGINT"),
+            _col(cab, "NR_CANDIDATO", "INTEGER"),
+            _col(cab, "NM_CANDIDATO", "VARCHAR"),
+            _col(cab, "NM_URNA_CANDIDATO", "VARCHAR"),
+            _col(cab, "DS_SITUACAO_CANDIDATURA", "VARCHAR"),
+            _col(cab, "NR_PARTIDO", "INTEGER"),
+            _col(cab, "SG_PARTIDO", "VARCHAR"),
+            _col(cab, "NM_PARTIDO", "VARCHAR"),
+            _col(cab, "NM_FEDERACAO", "VARCHAR"),
+            _col(cab, "SG_FEDERACAO", "VARCHAR"),
+            _col(cab, "NM_COLIGACAO", "VARCHAR"),
+            _col(cab, "DS_COMPOSICAO_COLIGACAO", "VARCHAR"),
+            _col(cab, "DS_SIT_TOT_TURNO", "VARCHAR"),
+        ]
+    )
+    con.execute(
+        f"CREATE OR REPLACE TABLE raw_candidatura AS SELECT\n  {colunas}\n"
+        f"FROM {fonte} WHERE TRY_CAST(CD_CARGO AS INTEGER) = {CD_CARGO_PRESIDENTE}"
+    )
+    return _resultado(con, "raw_candidatura", csv_path, fonte)
+
+
 def _resultado(
     con: duckdb.DuckDBPyConnection, tabela: str, csv_path: Path, fonte: str
 ) -> ResultadoCarga:
@@ -223,7 +256,7 @@ def registrar_carga(
 def carregar_raw(
     con: duckdb.DuckDBPyConnection, origem_dir: Path, ano: int, fonte: str
 ) -> list[ResultadoCarga]:
-    """Carrega votação e detalhe a partir dos .zip em `origem_dir`."""
+    """Carrega votação, detalhe e (se houver) candidaturas a partir dos .zip em `origem_dir`."""
     extraidos = origem_dir / "csv"
     resultados = []
     for zip_nome, membro, carregar in (
@@ -238,4 +271,15 @@ def carregar_raw(
         registrar_carga(con, fonte, ano, zip_path, r)
         log.info("%s: %s linhas de Presidente carregadas", r.tabela, f"{r.linhas_carregadas:,}")
         resultados.append(r)
+
+    zip_cand = origem_dir / nome_zip_candidatos(ano)
+    if zip_cand.exists():
+        csv_path = extrair_csv(zip_cand, membro_csv_candidatos(ano), extraidos)
+        r = carregar_candidatos(con, csv_path)
+        registrar_carga(con, fonte, ano, zip_cand, r)
+        log.info("raw_candidatura: %s candidaturas a Presidente", r.linhas_carregadas)
+        resultados.append(r)
+    else:
+        con.execute("DROP TABLE IF EXISTS raw_candidatura")
+        log.warning("%s não encontrado: partidos aparecerão só pelo número", zip_cand.name)
     return resultados

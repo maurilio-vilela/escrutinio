@@ -70,7 +70,8 @@ def client(db_completo: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestC
 
     monkeypatch.setenv("ELEICOES_DUCKDB_PATH", str(db_completo))
     monkeypatch.setenv("ELEICOES_DATA_DIR", str(db_completo.parent / "data"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # vazio (e não ausente): a variável de ambiente vence o .env local com a chave real
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     get_settings.cache_clear()
     yield TestClient(create_app())
     get_settings.cache_clear()

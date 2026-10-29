@@ -20,6 +20,8 @@ from app.schemas.relatorio import (
     Escopo,
     Execucao,
     RelatorioAnomalias,
+    RepeticaoNacional,
+    RepeticoesNacionais,
     Resumo,
     ResumoModulo,
     SecaoRef,
@@ -28,6 +30,11 @@ from app.stats.benford import calcular_benford
 from app.stats.common import formatar_p, raridade_texto
 from app.stats.deltas import ParametrosDeltas, calcular_deltas
 from app.stats.repeticoes import ParametrosRepeticoes, calcular_repeticoes
+from app.stats.repeticoes_nacionais import (
+    ParametrosRepeticoesNacionais,
+    calcular_repeticoes_nacionais,
+)
+from app.stats.transferencia import comparar_turnos
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +64,15 @@ METODOLOGIA_RESUMO = {
     "(beta-binomial) e a contagem nos valores vizinhos.",
     "deltas": "Variação entre o 1º e o 2º turno na mesma seção, comparada às demais "
     "seções da zona (ou do município/UF) por mediana e desvio absoluto mediano.",
+    "repeticoes_nacionais": "Para cada candidato e turno, quantas seções do Brasil deram "
+    "exatamente cada número de votos, comparado ao esperado pelos valores vizinhos "
+    "(ajuste local em escala logarítmica); cauda binomial negativa e controle de "
+    "falsas descobertas em 5%.",
+    "comparativo_turnos": "Descritivo, sem alarmes. Balanço exato, nas seções presentes "
+    "nos dois turnos, de onde vieram os votos acrescidos aos finalistas (demais "
+    "candidatos do 1º turno, abstenções, brancos, nulos, aptos) e divisão de cada fonte "
+    "entre os finalistas estimada por regressão ecológica entre seções (Goodman), "
+    "com intervalo de confiança de 95%.",
 }
 
 EXPLICACOES = {
@@ -85,7 +101,8 @@ EXPLICACOES = {
 
 # ------------------------------------------------------------------- execução
 def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
-    """Roda Benford, repetições e deltas; grava `res_execucoes`; retorna o id."""
+    """Roda dígitos, repetições (por zona e nacionais) e deltas; grava
+    `res_execucoes`; retorna o id."""
     fonte_row = con.execute("SELECT any_value(fonte) FROM meta_carga").fetchone()
     fonte = str(fonte_row[0]) if fonte_row and fonte_row[0] else "tse"
     inicio = datetime.now(UTC).replace(tzinfo=None)
@@ -99,6 +116,7 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
         salto_min=s.deltas_salto_min,
         grupo_n_min=s.deltas_grupo_n_min,
     )
+    p_rn = ParametrosRepeticoesNacionais(alfa=s.repeticoes_alfa)
     tempos: dict[str, float] = {}
     t = time.perf_counter()
     calcular_benford(con, s.benford_n_min, exec_id, alfa=s.benford_alfa)
@@ -106,6 +124,9 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
     t = time.perf_counter()
     calcular_repeticoes(con, p_rep, exec_id)
     tempos["repeticoes"] = time.perf_counter() - t
+    t = time.perf_counter()
+    calcular_repeticoes_nacionais(con, p_rn, exec_id)
+    tempos["repeticoes_nacionais"] = time.perf_counter() - t
     t = time.perf_counter()
     calcular_deltas(con, p_del, exec_id)
     tempos["deltas"] = time.perf_counter() - t
@@ -115,12 +136,16 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
         "benford_n_min": s.benford_n_min,
         "benford_alfa": s.benford_alfa,
         "repeticoes": asdict(p_rep),
+        "repeticoes_nacionais": asdict(p_rn),
         "deltas": asdict(p_del),
     }
     hashes = dict(con.execute("SELECT membro_csv, sha256_zip FROM meta_carga").fetchall())
     contagens = {
         "digitos": _um(con, "SELECT count(*) FROM res_benford WHERE anomalia"),
         "repeticoes": _um(con, "SELECT count(*) FROM res_repeticoes WHERE anomalia"),
+        "repeticoes_nacionais": _um(
+            con, "SELECT count(*) FROM res_repeticoes_nacionais WHERE anomalia"
+        ),
         "deltas": _um(con, "SELECT count(*) FROM res_deltas WHERE anomalia"),
     }
     con.execute(
@@ -366,6 +391,57 @@ def _deltas(con: duckdb.DuckDBPyConnection, e: Escopo, top: int) -> list[Anomali
     return saida
 
 
+EXPLICACOES_NACIONAIS = [
+    "Seções de tamanho e perfil muito parecidos em várias regiões tendem a repetir "
+    "valores perto do mais comum.",
+    "Concentração numa só zona indica um padrão local (ver o módulo por zona), não nacional.",
+    "Coincidência: com milhares de valores testados, alguns picos ocorrem por acaso.",
+]
+
+
+def _repeticoes_nacionais(con: duckdb.DuckDBPyConnection, top: int) -> RepeticoesNacionais:
+    linhas = con.execute(
+        f"""SELECT nr_turno, nr_votavel, nm_votavel, sg_partido, qt_votos, secoes, esperado,
+                   excesso, z, p_value, q_value, n_ufs, n_municipios, n_zonas,
+                   zona_mais_frequente, secoes_na_zona_mais_frequente
+            FROM res_repeticoes_nacionais WHERE anomalia ORDER BY p_value LIMIT {int(top)}"""
+    ).fetchall()
+    return RepeticoesNacionais(
+        testes=_um(con, "SELECT count(*) FROM res_repeticoes_nacionais WHERE testado"),
+        anomalias=_um(con, "SELECT count(*) FROM res_repeticoes_nacionais WHERE anomalia"),
+        alarmes=[
+            RepeticaoNacional(
+                nr_turno=r[0],
+                nr_votavel=r[1],
+                nm_votavel=r[2],
+                sg_partido=r[3],
+                qt_votos_repetido=r[4],
+                secoes_com_esse_valor=r[5],
+                esperado_pela_vizinhanca=_r(r[6], 1),
+                excesso_secoes=_r(r[7], 1),
+                desvios=_r(r[8], 1),
+                p_value=float(r[9]),
+                q_value=float(r[10]),
+                p_value_texto=formatar_p(float(r[9])),
+                raridade=raridade_texto(float(r[9])),
+                n_ufs=r[11],
+                n_municipios=r[12],
+                n_zonas=r[13],
+                zona_mais_frequente=r[14],
+                secoes_na_zona_mais_frequente=r[15],
+                explicacoes_benignas=EXPLICACOES_NACIONAIS,
+            )
+            for r in linhas
+        ],
+    )
+
+
+def _tem_tabela(con: duckdb.DuckDBPyConnection, nome: str) -> bool:
+    return (
+        _um(con, f"SELECT count(*) FROM information_schema.tables WHERE table_name = '{nome}'") > 0
+    )
+
+
 def montar_relatorio(
     con: duckdb.DuckDBPyConnection, escopo: Escopo | None = None, top_n: int = 20
 ) -> RelatorioAnomalias:
@@ -399,6 +475,10 @@ def montar_relatorio(
         ),
         secoes_provavel_agregacao=_um(con, f"SELECT count(*) FROM res_agregacoes WHERE {f}"),
     )
+    comparativo = comparar_turnos(con, f) if _tem_tabela(con, "mart_comparativo_secao") else None
+    nacionais = (
+        _repeticoes_nacionais(con, top_n) if _tem_tabela(con, "res_repeticoes_nacionais") else None
+    )
     ressalvas = list(RESSALVAS_GERAIS)
     if exe.fonte == "sintetico":
         ressalvas.insert(0, RESSALVA_SINTETICO)
@@ -410,6 +490,8 @@ def montar_relatorio(
         digitos=digitos,
         repeticoes=repeticoes,
         deltas=deltas,
+        repeticoes_nacionais=nacionais,
+        comparativo_turnos=comparativo,
         ressalvas=ressalvas,
         metodologia=METODOLOGIA_RESUMO,
     )

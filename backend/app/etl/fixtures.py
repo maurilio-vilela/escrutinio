@@ -30,14 +30,17 @@ import numpy as np
 from numpy.typing import NDArray
 
 from app.etl.layout import (
+    CANDIDATOS_COLUNAS,
     CSV_DELIM,
     CSV_ENCODING,
     DETALHE_COLUNAS,
     NR_VOTAVEL_BRANCO,
     NR_VOTAVEL_NULO,
     VOTACAO_COLUNAS,
+    membro_csv_candidatos,
     membro_csv_detalhe,
     membro_csv_votacao,
+    nome_zip_candidatos,
     nome_zip_detalhe,
     nome_zip_votacao,
 )
@@ -55,6 +58,15 @@ CANDIDATOS: tuple[tuple[int, str, float], ...] = (
     (60, "CANDIDATO ZETA (SINTETICO)", 0.02),
 )
 FINALISTAS = (10, 20)
+# nr do candidato -> (sigla, nome do partido), fictícios como os candidatos
+PARTIDOS: dict[int, tuple[str, str]] = {
+    10: ("PFA", "PARTIDO FICTICIO ALFA"),
+    20: ("PFB", "PARTIDO FICTICIO BETA"),
+    30: ("PFG", "PARTIDO FICTICIO GAMA"),
+    40: ("PFD", "PARTIDO FICTICIO DELTA"),
+    50: ("PFE", "PARTIDO FICTICIO EPSILON"),
+    60: ("PFZ", "PARTIDO FICTICIO ZETA"),
+}
 
 # (UF, município, nº de seções, zonas). Zonas são numeradas dentro da UF e,
 # como na realidade, uma zona pode cobrir mais de um município.
@@ -326,6 +338,45 @@ class GeradorFixtures:
             )
         )
 
+    def _plantar_repeticao_nacional(
+        self, aid: str, cand: int, doador: int, por_zona: int, n_max: int
+    ) -> None:
+        """Mesmo número de votos para `cand` no 2º turno em seções espalhadas por
+        todas as zonas (até `por_zona` em cada), perto do valor mais comum, para
+        não criar variações extremas nem aglomerados locais."""
+        valores = sorted(s.votos[2][cand] for s in self.secoes if 2 in s.votos)
+        valor = valores[len(valores) // 2] + 3
+        alvo: list[Secao] = []
+        usadas: dict[tuple[str, int], int] = {}
+        for s in self.secoes:
+            if 2 not in s.votos or len(alvo) >= n_max:
+                continue
+            v = s.votos[2]
+            diff = valor - v[cand]
+            chave_zona = (s.uf, s.zona)
+            if (
+                1 <= abs(diff) <= 6
+                and v[doador] - diff >= 0
+                and usadas.get(chave_zona, 0) < por_zona
+            ):
+                usadas[chave_zona] = usadas.get(chave_zona, 0) + 1
+                alvo.append(s)
+        for s in alvo:
+            v = s.votos[2]
+            v[doador] -= valor - v[cand]
+            v[cand] = valor
+        self.anomalias.append(
+            AnomaliaPlantada(
+                aid,
+                "repeticao_nacional",
+                f"{len(alvo)} seções de {len(usadas)} zonas com exatamente {valor} votos "
+                f"para o candidato {cand} no 2º turno.",
+                2,
+                [_chave(s) for s in alvo],
+                {"nr_votavel": cand, "qt_votos": valor, "n_zonas": len(usadas)},
+            )
+        )
+
     def _plantar_anomalias(self) -> None:
         self._plantar_repeticao("A1", "RR", "MUCAJAÍ", 6, 20, 114, 15, 10)
         self._plantar_repeticao("A2", "AC", "RIO BRANCO", 9, 30, 45, 8, 20)
@@ -333,6 +384,7 @@ class GeradorFixtures:
         self._plantar_salto_zero("A4", "RR", "RORAINÓPOLIS", 2)
         self._plantar_agregacao("A5", "RR", "BOA VISTA", 1, 4)
         self._plantar_benford("A6", "RR", "CANTÁ", 10)
+        self._plantar_repeticao_nacional("A7", 20, NR_VOTAVEL_NULO, por_zona=4, n_max=72)
 
     # ------------------------------------------------------------------ saída
     def gerar(self) -> None:
@@ -445,6 +497,36 @@ class GeradorFixtures:
                 )
         return linhas
 
+    def linhas_candidatos(self) -> list[dict[str, Any]]:
+        linhas = []
+        for turno in (1, 2):
+            for nr, nome, _ in CANDIDATOS:
+                if turno == 2 and nr not in FINALISTAS:
+                    continue
+                sg, nm = PARTIDOS[nr]
+                linhas.append(
+                    {
+                        "ANO_ELEICAO": ANO,
+                        "NR_TURNO": turno,
+                        "CD_CARGO": 1,
+                        "DS_CARGO": "PRESIDENTE",
+                        "SQ_CANDIDATO": 900000000 + nr,
+                        "NR_CANDIDATO": nr,
+                        "NM_CANDIDATO": nome,
+                        "NM_URNA_CANDIDATO": nome.removesuffix(" (SINTETICO)"),
+                        "DS_SITUACAO_CANDIDATURA": "APTO",
+                        "NR_PARTIDO": nr,
+                        "SG_PARTIDO": sg,
+                        "NM_PARTIDO": nm,
+                        "NM_FEDERACAO": "#NULO",
+                        "SG_FEDERACAO": "#NULO",
+                        "NM_COLIGACAO": sg,
+                        "DS_COMPOSICAO_COLIGACAO": sg,
+                        "DS_SIT_TOT_TURNO": "#NULO",
+                    }
+                )
+        return linhas
+
     def manifesto(self) -> dict[str, Any]:
         return {
             "fonte": "sintetico",
@@ -473,7 +555,7 @@ def _csv_bytes(colunas: tuple[str, ...], linhas: list[dict[str, Any]]) -> bytes:
 
 
 def escrever_fixtures(destino: Path, seed: int = 2026, escala: float = 1.0) -> dict[str, Any]:
-    """Gera os dois .zip no layout do TSE e o manifesto em `destino`."""
+    """Gera os .zip no layout do TSE (votação, detalhe, candidaturas) e o manifesto."""
     destino.mkdir(parents=True, exist_ok=True)
     g = GeradorFixtures(seed=seed, escala=escala)
     g.gerar()
@@ -481,6 +563,10 @@ def escrever_fixtures(destino: Path, seed: int = 2026, escala: float = 1.0) -> d
         z.writestr(membro_csv_votacao(ANO), _csv_bytes(VOTACAO_COLUNAS, g.linhas_votacao()))
     with zipfile.ZipFile(destino / nome_zip_detalhe(ANO), "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(membro_csv_detalhe(ANO), _csv_bytes(DETALHE_COLUNAS, g.linhas_detalhe()))
+    with zipfile.ZipFile(destino / nome_zip_candidatos(ANO), "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr(
+            membro_csv_candidatos(ANO), _csv_bytes(CANDIDATOS_COLUNAS, g.linhas_candidatos())
+        )
     manifesto = g.manifesto()
     (destino / "manifesto_fixtures.json").write_text(
         json.dumps(manifesto, ensure_ascii=False, indent=2), encoding="utf-8"

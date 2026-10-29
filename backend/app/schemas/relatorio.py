@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-VERSAO_CONTRATO = "1.0"
+VERSAO_CONTRATO = "1.1"
 
 NivelEscopo = Literal["brasil", "uf", "municipio", "zona"]
 
@@ -114,6 +114,39 @@ class AnomaliaDelta(BaseModel):
     explicacoes_benignas: list[str]
 
 
+class RepeticaoNacional(BaseModel):
+    nr_turno: int
+    nr_votavel: int
+    nm_votavel: str
+    sg_partido: str | None
+    qt_votos_repetido: int
+    secoes_com_esse_valor: int
+    esperado_pela_vizinhanca: float = Field(
+        description="seções esperadas pelos valores vizinhos (v±1..6) no Brasil"
+    )
+    excesso_secoes: float
+    desvios: float = Field(description="(observado − esperado) / desvio")
+    p_value: float
+    q_value: float
+    p_value_texto: str
+    raridade: str
+    n_ufs: int | None
+    n_municipios: int | None
+    n_zonas: int | None
+    zona_mais_frequente: str | None
+    secoes_na_zona_mais_frequente: int | None
+    explicacoes_benignas: list[str]
+
+
+class RepeticoesNacionais(BaseModel):
+    """Mesmo número de votos em seções de todo o Brasil (não depende do escopo)."""
+
+    abrangencia: str = "Brasil, todas as seções instaladas, 1º e 2º turnos"
+    testes: int
+    anomalias: int
+    alarmes: list[RepeticaoNacional]
+
+
 class ResumoModulo(BaseModel):
     testes_gravados: int
     anomalias: int
@@ -128,6 +161,62 @@ class Resumo(BaseModel):
     secoes_provavel_agregacao: int
 
 
+class TotalTurnos(BaseModel):
+    t1: int
+    t2: int
+    diferenca: int
+
+
+class FonteVotos(BaseModel):
+    fonte: Literal["outros_t1", "abstencoes", "brancos", "nulos", "aptos", "residuo"]
+    descricao: str
+    votos: int = Field(description="positivo = a fonte cedeu votos aos finalistas")
+
+
+class TransferenciaEstimada(BaseModel):
+    fonte: Literal["outros_t1", "comparecimento", "brancos", "nulos"]
+    descricao: str
+    pct_para_candidato: float = Field(description="% estimado da fonte que foi ao candidato")
+    ic95_inferior_pct: float
+    ic95_superior_pct: float
+    votos_estimados: int
+    plausivel: bool = Field(description="estimativa entre 0% e 100% (com folga de 5 pontos)")
+    pct_limitada_0_100: float = Field(description="estimativa com a taxa limitada a 0–100%")
+    votos_estimados_limitada: int
+
+
+class FinalistaComparativo(BaseModel):
+    nr_votavel: int
+    nm_votavel: str
+    sg_partido: str | None
+    votos_t1: int
+    votos_t2: int
+    ganho_votos: int
+    r2_modelo: float | None
+    transferencias: list[TransferenciaEstimada]
+
+
+class ComparativoTurnos(BaseModel):
+    """1º x 2º turno no escopo: balanço exato e transferência estimada.
+
+    Totais e balanço cobrem todas as seções do escopo (batem com os totais
+    oficiais); a estimativa por candidato usa só as seções comparáveis."""
+
+    secoes_no_escopo: int
+    secoes_comparaveis: int
+    aptos: TotalTurnos
+    comparecimento: TotalTurnos
+    abstencoes: TotalTurnos
+    brancos: TotalTurnos
+    nulos: TotalTurnos
+    votos_demais_candidatos_t1: int
+    ganho_conjunto_finalistas: int
+    fontes: list[FonteVotos]
+    finalistas: list[FinalistaComparativo]
+    estimativa_disponivel: bool
+    ressalvas: list[str]
+
+
 class RelatorioAnomalias(BaseModel):
     versao_contrato: str = VERSAO_CONTRATO
     gerado_em: datetime
@@ -137,5 +226,7 @@ class RelatorioAnomalias(BaseModel):
     digitos: list[AnomaliaDigitos]
     repeticoes: list[AnomaliaRepeticao]
     deltas: list[AnomaliaDelta]
+    repeticoes_nacionais: RepeticoesNacionais | None = None
+    comparativo_turnos: ComparativoTurnos | None = None
     ressalvas: list[str]
     metodologia: dict[str, str]
