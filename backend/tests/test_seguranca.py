@@ -149,7 +149,7 @@ def test_bu_reprovado_no_sha512_nao_fica_na_pasta(tmp_path: Path) -> None:
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("bweb_1t_XX.csv", "conteudo")
     dados = buf.getvalue()
-    url = "https://cdn.invalid/bweb_1t_XX_1.zip"
+    url = "https://cdn.tse.jus.br/estatistica/bweb_1t_XX_1.zip"
 
     def responder(req: httpx.Request) -> httpx.Response:
         if "package_search" in str(req.url):
@@ -219,3 +219,20 @@ def test_cursor_gigante_400(client: TestClient) -> None:
 
     c = base64.urlsafe_b64encode(str(2**63).encode()).decode()
     assert client.get("/comparativo/secoes", params={"cursor": c}).status_code == 400
+
+
+def test_importar_a_api_nao_grava_dados(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Criar a aplicação não escreve nada; a reconciliação roda só na subida."""
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("ELEICOES_DATA_DIR", str(tmp_path / "dados"))
+    get_settings.cache_clear()
+    try:
+        app = create_app()
+        assert not (tmp_path / "dados").exists()
+        with TestClient(app):  # o ciclo de vida roda aqui
+            pass
+        assert (tmp_path / "dados" / "laudos.sqlite3").exists()
+    finally:
+        get_settings.cache_clear()

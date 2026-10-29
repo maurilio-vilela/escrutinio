@@ -4,6 +4,8 @@
  */
 import { type NextRequest } from "next/server";
 
+import { criarLimitador, limiteDoAmbiente } from "@/lib/limite";
+
 const API =
   process.env.API_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
@@ -15,51 +17,51 @@ const PERMITIDAS =
 const POST_PERMITIDO = "laudos";
 const CORPO_MAX = 4 * 1024;
 
+const limitar = criarLimitador();
+const LIMITE = limiteDoAmbiente(process.env.PROXY_LIMITE_POR_MINUTO, 240);
+const LIMITE_GLOBAL = limiteDoAmbiente(
+  process.env.PROXY_LIMITE_GLOBAL_POR_MINUTO,
+  0,
+);
 /**
- * Limite por visitante: `LIMITE` pedidos por `JANELA_MS`. A identidade só vem
- * de um cabeçalho quando um salto confiável o escreveu: CF-Connecting-IP com
- * PROXY_CONFIA_CLOUDFLARE=1 (stack.tunnel.yml); X-Forwarded-For com
- * PROXY_CONFIA_XFF=1, atrás de um proxy que o reescreve (o Next 16 preserva o
- * valor enviado pelo cliente). Sem isso não há como identificar o visitante:
- * vale só o teto global opcional PROXY_LIMITE_GLOBAL_POR_MINUTO, nunca um
- * balde escolhido pelo cliente.
+ * Hosts aceitos num POST. Barra DNS rebinding: uma página de outro domínio
+ * que aponte para este servidor chega com o Host dela. O padrão serve à
+ * máquina local; a publicação define PROXY_HOSTS_PERMITIDOS (stack.yml).
  */
-const JANELA_MS = 60_000;
-const LIMITE = Number(process.env.PROXY_LIMITE_POR_MINUTO ?? 240);
-const LIMITE_GLOBAL = Number(process.env.PROXY_LIMITE_GLOBAL_POR_MINUTO ?? 0);
-const CONFIA_CF = process.env.PROXY_CONFIA_CLOUDFLARE === "1";
-const CONFIA_XFF = process.env.PROXY_CONFIA_XFF === "1";
-const CHAVES_MAX = 50_000;
-const contagem = new Map<string, { inicio: number; n: number }>();
+const HOSTS_POST = new Set(
+  (process.env.PROXY_HOSTS_PERMITIDOS ?? "localhost,127.0.0.1,[::1]")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean),
+);
 
-function visitante(req: NextRequest): string | null {
-  if (CONFIA_CF) {
-    const cf = req.headers.get("cf-connecting-ip")?.trim();
-    if (cf) return `ip:${cf.slice(0, 64)}`;
-  }
-  if (CONFIA_XFF) {
-    const xff = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-    if (xff) return `ip:${xff.slice(0, 64)}`;
-  }
-  return null;
+function semPorta(host: string): string {
+  return host.toLowerCase().replace(/:\d+$/, "");
 }
 
-function excedeu(chave: string, limite: number): boolean {
-  const agora = Date.now();
-  const c = contagem.get(chave);
-  if (!c || agora - c.inicio > JANELA_MS) {
-    if (!c && contagem.size >= CHAVES_MAX) {
-      // Mapa cheio: tira as janelas vencidas; se ainda estiver cheio, a
-      // chave nova não entra (o mapa nunca cresce sem limite).
-      for (const [k, v] of contagem)
-        if (agora - v.inicio > JANELA_MS) contagem.delete(k);
-      if (contagem.size >= CHAVES_MAX) return false;
-    }
-    contagem.set(chave, { inicio: agora, n: 1 });
-    return false;
+/**
+ * Escrita só do próprio site: um POST de outra origem (CSRF a partir de uma
+ * página qualquer aberta no navegador) é recusado, e o corpo precisa ser
+ * declarado JSON (um pedido "simples" sem content-type não vira JSON aqui).
+ */
+function escritaRecusada(req: NextRequest): Response | null {
+  const host = semPorta(req.headers.get("host") ?? req.nextUrl.host);
+  if (!HOSTS_POST.has(host)) return recusar(403, "Origem não permitida.");
+  const site = req.headers.get("sec-fetch-site");
+  if (site !== null && site !== "same-origin" && site !== "none")
+    return recusar(403, "Origem não permitida.");
+  const origem = req.headers.get("origin");
+  if (origem !== null) {
+    let hostOrigem = "";
+    try {
+      hostOrigem = semPorta(new URL(origem).host);
+    } catch {}
+    if (hostOrigem !== host) return recusar(403, "Origem não permitida.");
   }
-  c.n += 1;
-  return c.n > limite;
+  const tipo = req.headers.get("content-type") ?? "";
+  if (!/^application\/json\s*(;|$)/i.test(tipo))
+    return recusar(415, "Envie o pedido como JSON.");
+  return null;
 }
 
 /** Lê o corpo parando em `max + 1` bytes: nada maior entra na memória. */
@@ -101,15 +103,14 @@ async function repassar(
   if (caminho.some((p) => p === "." || p === ".." || p === ""))
     return recusar(404, "Rota não permitida.");
   const rota = caminho.map(encodeURIComponent).join("/");
-  const leitura = req.method === "GET";
+  const leitura = req.method === "GET" || req.method === "HEAD";
   if (leitura ? !PERMITIDAS.test(rota) : rota !== POST_PERMITIDO)
     return recusar(404, "Rota não permitida.");
-  const quem = visitante(req);
-  const bloqueado =
-    quem !== null
-      ? excedeu(quem, LIMITE)
-      : LIMITE_GLOBAL > 0 && excedeu("global", LIMITE_GLOBAL);
-  if (bloqueado)
+  if (!leitura) {
+    const recusa = escritaRecusada(req);
+    if (recusa) return recusa;
+  }
+  if (limitar(req.headers, "api", LIMITE, LIMITE_GLOBAL))
     return recusar(429, "Muitos pedidos seguidos. Aguarde um minuto.");
   let corpo: string | undefined;
   if (!leitura) {
@@ -123,9 +124,9 @@ async function repassar(
   try {
     const resp = await fetch(destino, {
       method: req.method,
-      headers: {
-        "content-type": req.headers.get("content-type") ?? "application/json",
-      },
+      headers: leitura
+        ? {}
+        : { "content-type": req.headers.get("content-type") ?? "" },
       body: corpo,
       cache: "no-store",
     });

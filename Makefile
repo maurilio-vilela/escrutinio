@@ -23,7 +23,7 @@ api-fixtures: ## Sobe a API servindo o banco sintético (fixtures)
 	cd backend && ELEICOES_DUCKDB_PATH=$(CURDIR)/data/fixtures/2026/eleicoes2026_fixtures.duckdb $(UV) run uvicorn app.main:app --reload --port $(API_PORT)
 
 web: ## Sobe o front-end (padrão http://localhost:3000). Porta: WEB_PORT=3010
-	cd frontend && API_URL=http://localhost:$(API_PORT) npm run dev -- -p $(WEB_PORT)
+	cd frontend && API_URL=http://localhost:$(API_PORT) npm run dev -- -H 127.0.0.1 -p $(WEB_PORT)
 
 fixtures: ## Gera dados sintéticos com anomalias plantadas em data/fixtures/2026
 	cd backend && $(UV) run python scripts/gerar_fixtures.py

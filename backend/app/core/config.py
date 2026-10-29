@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     admin_token: str | None = None
     # Nomes de host aceitos pela API (barra DNS rebinding contra a API local).
     # "api" é o nome do serviço na rede do Docker; "testserver", o dos testes.
-    hosts_permitidos: list[str] = ["localhost", "127.0.0.1", "::1", "api", "testserver"]
+    hosts_permitidos: list[str] = ["localhost", "127.0.0.1", "[::1]", "api", "testserver"]
     laudo_publico: bool = False
     laudos_por_dia: int = 20
 

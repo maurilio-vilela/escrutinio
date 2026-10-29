@@ -156,3 +156,53 @@ Pendentes que só o responsável resolve:
 - limpar o histórico antes de qualquer `push`;
 - criar regras de rate limiting na Cloudflare para todas as rotas do site,
   não só `/api/*`.
+
+## Terceira rodada: segunda auditoria `security-audit` (T38)
+
+Uma nova auditoria completa (perfil standard, 27 agentes, só fonte e sandbox,
+sem rede) rodou sobre o código com as correções da segunda rodada. Os
+artefatos estão em `~/security-audit-skill/eleicoes2026/run-2/`.
+
+Resultado:
+- **Revalidados como resolvidos:** os 6 confirmados da rodada anterior e 2
+  das 4 pistas (relatório antes dos limites, compose exposto).
+- **Confirmado, severidade média (1):** a própria correção anterior
+  (`calculo_limitado`) fazia cada pedido sem vaga esperar até 20 s ocupando
+  um worker do threadpool. Com municípios inventados, ~40 pedidos anônimos
+  travavam todas as rotas síncronas, inclusive `/health` (5,5 s, acima do
+  timeout do healthcheck).
+- **A validar (4):**
+  - renderização no servidor sem o limite do proxy (custo medido: 0,06 a
+    0,4 s por rota sem teto);
+  - `POST /laudos` vindo de outro site no modo dev (CSRF/DNS rebinding pelo
+    proxy, que transformava um pedido sem content-type em JSON);
+  - `make web` escutando em todas as interfaces;
+  - chave da Anthropic no histórico do git (depende do responsável).
+
+Decisões da correção:
+- **Fila de cálculo:** 3 vagas de cálculo e uma fila de 6 lugares com espera
+  de até 10 s; fila cheia responde 503 na hora. Assim no máximo 9 dos 40
+  workers ficam presos em agregados. Alternativa descartada: recusar sempre
+  que as 3 vagas estiverem ocupadas, porque uma única visita ao comparativo
+  já usa 3 cálculos e dois visitantes simultâneos levariam 503.
+- **Cache:** a chave só é usada quando o recorte tem seções em `dim_secao`
+  (`recorte_existe`, uma consulta barata). Recorte inventado ainda é
+  calculado (é barato), mas não ocupa o LRU.
+- **Rotas antes sem teto:** passam por `calculo_limitado`; as cacheáveis com
+  chave validada, a paginação das repetições nacionais sem cache.
+- **Limite nas páginas:** `frontend/proxy.ts` (a convenção do Next 16 que
+  substitui o middleware) aplica o limite por visitante às páginas. O
+  limitador foi para `lib/limite.ts`, usado pelos dois proxies. Os
+  pré-carregamentos de link ficam de fora: não renderizam a página e quem
+  forja o cabeçalho recebe só o pré-carregamento.
+- **Escrita só do próprio site:** o proxy recusa `POST` com `Sec-Fetch-Site`
+  diferente de `same-origin`, `Origin` de outro host, Host fora de
+  `PROXY_HOSTS_PERMITIDOS` (padrão: localhost; a stack define o domínio) e
+  corpo sem `content-type: application/json`. O proxy não inventa mais o
+  content-type, e a checagem estrita do FastAPI volta a valer.
+- **Laudo:** recorte inexistente responde 404 antes de qualquer custo.
+- **Publicação:** sem o segredo do túnel, `implantar.sh` exige
+  `PUBLICACAO=porta` explícito; o modo porta define tetos globais.
+- **Pendente do responsável:** trocar a chave da Anthropic e limpar o
+  histórico (`git filter-repo`), e uma regra de rate limiting na Cloudflare
+  para todas as rotas.

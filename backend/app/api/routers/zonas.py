@@ -11,7 +11,7 @@ import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
 from app.api.consulta import Filtros, linhas, paginar
-from app.api.deps import exigir_tabela, get_con, tabela_existe
+from app.api.deps import calculo_limitado, exigir_tabela, get_con, tabela_existe
 from app.schemas.api import Pagina
 
 Con = Annotated[duckdb.DuckDBPyConnection, Depends(get_con)]
@@ -212,17 +212,15 @@ def ficha_zona(
         "SELECT coalesce(json_extract(parametros, '$.zonas.v_min')::INTEGER, 5) AS v "
         "FROM res_execucoes ORDER BY concluida_em DESC LIMIT 1",
     )
-    secoes = linhas(
-        con,
-        _SQL_SECOES,
-        {
-            "a": fin[0]["nr_votavel"],
-            "b": fin[1]["nr_votavel"],
-            "uf": uf,
-            "zona": zona,
-            "vmin": vmin[0]["v"] if vmin else 5,
-        },
-    )
+    params = {
+        "a": fin[0]["nr_votavel"],
+        "b": fin[1]["nr_votavel"],
+        "uf": uf,
+        "zona": zona,
+        "vmin": vmin[0]["v"] if vmin else 5,
+    }
+    # A zona existe (senão já foi 404): a chave do cache não é inventável.
+    secoes = calculo_limitado(("zona", uf, zona), lambda: linhas(con, _SQL_SECOES, params))
     return {
         "zona": z[0],
         "finalistas": fin,

@@ -62,10 +62,11 @@ export default async function PaginaMapa({
 }) {
   const sp = await searchParams;
   const uf = param(sp, "uf");
-  const metrica =
-    (param(sp, "metrica") as Metrica) in METRICAS
-      ? (param(sp, "metrica") as Metrica)
-      : "total";
+  const pedida = param(sp, "metrica") ?? "";
+  // Object.hasOwn: "constructor" e afins não contam como métrica.
+  const metrica: Metrica = Object.hasOwn(METRICAS, pedida)
+    ? (pedida as Metrica)
+    : "total";
   const m = METRICAS[metrica];
 
   const [malha, contagens] = await Promise.all([

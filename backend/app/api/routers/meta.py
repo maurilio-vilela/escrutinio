@@ -19,7 +19,8 @@ router = APIRouter(tags=["meta"])
 
 
 @router.get("/health", response_model=Health)
-def health() -> Health:
+async def health() -> Health:
+    # async: não disputa o threadpool com as rotas de dados (auditoria run-2).
     return Health(status="ok", versao=__version__)
 
 

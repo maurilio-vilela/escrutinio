@@ -2,6 +2,41 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.11.0] - 2026-10-29
+
+### Segurança: segunda auditoria `security-audit` (ADR-019, T38)
+- **Cálculos pesados das páginas:** quem não acha vaga entra numa fila curta
+  (6 lugares, até 10 s) e, com ela cheia, recebe 503 na hora. Antes, cada
+  pedido esperava até 20 s ocupando um worker da API; 40 pedidos com
+  municípios inventados travavam todas as rotas, inclusive `/health`.
+- **Cache:** só recortes que existem entram no cache; números inventados não
+  expulsam mais os resultados úteis.
+- **Rotas pesadas sem teto:** `/votos/regioes`, `/mapa/ufs`,
+  `/mapa/municipios`, `/repeticoes-nacionais/secoes` e a ficha da zona
+  passam pelo mesmo teto e, quando cabe, pelo cache.
+- **`/health`** não disputa mais o threadpool com as rotas de dados.
+- **Páginas:** limite por visitante também nas páginas (`proxy.ts`, 60 por
+  minuto por padrão), não só no `/api/*`.
+- **Proxy do site:**
+  - `POST /laudos` só do próprio site: recusa outra origem (`Origin`,
+    `Sec-Fetch-Site`), Host fora de `PROXY_HOSTS_PERMITIDOS` (DNS
+    rebinding) e corpo que não seja JSON declarado;
+  - limite com valor inválido no ambiente usa o padrão, em vez de desligar;
+  - com a tabela de visitantes cheia, quem chega conta num balde comum.
+- **Laudo:** recorte sem seções (UF, município ou zona inexistente) responde
+  404 antes de qualquer chamada paga. Linha "gerando" vira órfã só depois de
+  90 min (o pior caso legítimo é 1 h).
+- **Desenvolvimento:** `make web` escuta só em `127.0.0.1`.
+- **Publicação:** `implantar.sh` não cai mais no modo porta sem aviso quando
+  falta o segredo do túnel; o modo porta tem teto global por padrão.
+- **Outros:** chave da Anthropic não é mais exportada para o ambiente do
+  processo; downloads do Boletim de Urna só por https de hosts do TSE; cache
+  do IBGE com um temporário por escritor; imagens do Markdown do laudo não
+  são renderizadas; `?metrica=constructor` não derruba mais o mapa.
+
+### Corrigido
+- Subtítulos (`###`, `####`) do laudo em PDF saíam como texto escapado.
+
 ## [1.10.0] - 2026-10-29
 
 ### Segurança (ADR-019, T37)

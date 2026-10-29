@@ -44,13 +44,12 @@ if ! docker secret inspect "$SEGREDO" >/dev/null 2>&1; then
 fi
 
 # Como o site chega à internet: tunnel (padrão quando o segredo do túnel existe)
-# ou porta (validação local).
+# ou porta (validação local). Porta aberta só quando pedida: um segredo do
+# túnel esquecido não pode virar, sem aviso, um site exposto pelo IP.
 if [ -z "${PUBLICACAO:-}" ]; then
-    if docker secret inspect escrutinio_cloudflared_token >/dev/null 2>&1; then
-        PUBLICACAO=tunnel
-    else
-        PUBLICACAO=porta
-    fi
+    docker secret inspect escrutinio_cloudflared_token >/dev/null 2>&1 \
+        || erro "sem o segredo escrutinio_cloudflared_token. Crie-o (docs/DEPLOY.md) ou rode com PUBLICACAO=porta para validar localmente."
+    PUBLICACAO=tunnel
 fi
 case "$PUBLICACAO" in
     tunnel)

@@ -44,9 +44,10 @@ _RESUMO = (
 )
 
 
-# Duração máxima de uma geração: 2 tentativas x 3 chamadas x 600 s, com folga.
-# Uma linha "gerando" mais velha que isso é de um processo que morreu.
-GERACAO_MAX = timedelta(hours=1)
+# Duração máxima de uma geração: 2 tentativas x 3 chamadas x 600 s = 1 h, mais
+# 30 min de folga. Uma linha "gerando" mais velha que isso é de um processo que
+# morreu.
+GERACAO_MAX = timedelta(minutes=90)
 
 
 def _agora() -> str:

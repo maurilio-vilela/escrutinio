@@ -50,9 +50,10 @@ describe("corpo do POST", () => {
         },
       }),
     );
-    const req = new NextRequest("http://site/api/laudos", {
+    const req = new NextRequest("http://localhost/api/laudos", {
       method: "POST",
       body: contado,
+      headers: { "content-type": "application/json" },
       duplex: "half",
     });
     const r = await POST(req, ctx(["laudos"]));
@@ -63,12 +64,74 @@ describe("corpo do POST", () => {
 
   it("repassa corpo pequeno", async () => {
     const { POST } = await carregar();
-    const req = new NextRequest("http://site/api/laudos", {
+    const req = new NextRequest("http://localhost/api/laudos", {
       method: "POST",
       body: JSON.stringify({ nivel: "brasil" }),
       headers: { "content-type": "application/json" },
     });
     expect((await POST(req, ctx(["laudos"]))).status).toBe(200);
+  });
+});
+
+describe("escrita só do próprio site (auditoria run-2)", () => {
+  const pedir = (url: string, cab: Record<string, string>) =>
+    new NextRequest(url, {
+      method: "POST",
+      body: JSON.stringify({ nivel: "uf", uf: "RR" }),
+      headers: cab,
+    });
+
+  it("recusa POST de outro site sem content-type (CSRF simples)", async () => {
+    const { POST } = await carregar();
+    const r = await POST(
+      pedir("http://localhost:3000/api/laudos", {
+        origin: "https://evil.example",
+        "sec-fetch-site": "cross-site",
+      }),
+      ctx(["laudos"]),
+    );
+    expect(r.status).toBe(403);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("recusa POST sem content-type JSON mesmo do próprio site", async () => {
+    const { POST } = await carregar();
+    const r = await POST(
+      pedir("http://localhost:3000/api/laudos", {
+        "sec-fetch-site": "same-origin",
+      }),
+      ctx(["laudos"]),
+    );
+    expect(r.status).toBe(415);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("recusa Host desconhecido (DNS rebinding)", async () => {
+    const { POST } = await carregar();
+    const r = await POST(
+      pedir("http://rebind.evil.example:3000/api/laudos", {
+        "content-type": "application/json",
+        "sec-fetch-site": "same-origin",
+        origin: "http://rebind.evil.example:3000",
+      }),
+      ctx(["laudos"]),
+    );
+    expect(r.status).toBe(403);
+  });
+
+  it("aceita o domínio configurado", async () => {
+    const { POST } = await carregar({
+      PROXY_HOSTS_PERMITIDOS: "escrutiniobrasil.com.br",
+    });
+    const r = await POST(
+      pedir("https://escrutiniobrasil.com.br/api/laudos", {
+        "content-type": "application/json",
+        "sec-fetch-site": "same-origin",
+        origin: "https://escrutiniobrasil.com.br",
+      }),
+      ctx(["laudos"]),
+    );
+    expect(r.status).toBe(200);
   });
 });
 
@@ -106,6 +169,16 @@ describe("limite por visitante", () => {
     expect(
       (await pedir(GET, { "cf-connecting-ip": "192.0.2.21" })).status,
     ).toBe(200);
+  });
+
+  it("limite inválido no ambiente não desliga o teto", async () => {
+    const { GET } = await carregar({
+      PROXY_LIMITE_POR_MINUTO: "abc",
+      PROXY_LIMITE_GLOBAL_POR_MINUTO: "3",
+    });
+    const status = [];
+    for (let i = 0; i < 5; i++) status.push((await pedir(GET, {})).status);
+    expect(status).toEqual([200, 200, 200, 429, 429]);
   });
 
   it("recusa rotas fora da lista e escrita fora de laudos", async () => {

@@ -100,6 +100,16 @@ A escolha fica para o momento da publicação.
   há identidade confiável; dá para usar um teto global com
   `PROXY_LIMITE_GLOBAL_POR_MINUTO` ou pôr um proxy que reescreva
   `X-Forwarded-For` e definir `PROXY_CONFIA_XFF=1`.
+- **Limite nas páginas:** o `frontend/proxy.ts` limita as páginas por
+  visitante (`PROXY_LIMITE_PAGINAS_POR_MINUTO`, padrão 60). Sem identidade
+  confiável vale `PROXY_LIMITE_GLOBAL_PAGINAS_POR_MINUTO`; o
+  `stack.porta.yml` define 600 páginas e 1200 pedidos de API por minuto.
+- **Laudo pelo site:** o proxy só aceita o `POST` do próprio site e de um
+  Host de `PROXY_HOSTS_PERMITIDOS`. O `stack.yml` já inclui
+  `escrutiniobrasil.com.br`; para outro domínio, defina a variável antes do
+  `make stack-deploy`.
+- **Modo de publicação:** sem o segredo do túnel, o `implantar.sh` só
+  publica a porta com `PUBLICACAO=porta` explícito.
 - **Na Cloudflare:**
   - regra de rate limiting para **todas** as rotas do site, por exemplo 300
     pedidos por minuto por IP. As páginas também consultam a API, sem passar

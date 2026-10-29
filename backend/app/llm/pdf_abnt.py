@@ -217,6 +217,13 @@ def _resumo(md: str) -> tuple[str, list[str]]:
     return _html_corpo(md.strip()), palavras
 
 
+def _fechar_trecho(trecho: list[str], partes: list[str], tabelas: list[int]) -> None:
+    """Converte o Markdown acumulado entre dois títulos e esvazia o trecho."""
+    if trecho:
+        partes.append(_legendar_tabelas(_html_corpo("\n".join(trecho)), tabelas))
+        trecho.clear()
+
+
 def montar_html(texto_md: str, ident: Identificacao, criado_em: datetime) -> str:
     titulo_md, secoes = _secoes(texto_md)
     resumo_html, palavras = "", list(PALAVRAS_CHAVE_PADRAO)
@@ -232,28 +239,35 @@ def montar_html(texto_md: str, ident: Identificacao, criado_em: datetime) -> str
         sid = f"s{n1}"
         rotulo = f"{n1} {nome.upper()}"
         sumario.append((sid, rotulo, 1))
-        # subseções ### -> n1.n2 ; #### -> n1.n2.n3
+        # subseções ### -> n1.n2 ; #### -> n1.n2.n3. Os títulos entram já como
+        # HTML, fora do Markdown (que escapa "<"): cada trecho entre títulos é
+        # convertido separadamente.
         n2 = n3 = 0
-        linhas = []
+        partes: list[str] = []
+        trecho: list[str] = []
+
         for linha in conteudo.splitlines():
             m3 = re.match(r"^###\s+(.+)$", linha)
             m4 = re.match(r"^####\s+(.+)$", linha)
             if m3:
+                _fechar_trecho(trecho, partes, tabelas)
                 n2 += 1
                 n3 = 0
                 sub = f"{sid}-{n2}"
                 rot = f"{n1}.{n2} {m3.group(1).strip().upper()}"
                 sumario.append((sub, rot, 2))
-                linhas.append(f'\n<h3 id="{sub}">{html.escape(rot)}</h3>\n')
+                partes.append(f'<h3 id="{sub}">{html.escape(rot)}</h3>')
             elif m4:
+                _fechar_trecho(trecho, partes, tabelas)
                 n3 += 1
                 sub = f"{sid}-{n2}-{n3}"
                 rot = f"{n1}.{n2}.{n3} {m4.group(1).strip()}"
                 sumario.append((sub, rot, 3))
-                linhas.append(f'\n<h4 id="{sub}">{html.escape(rot)}</h4>\n')
+                partes.append(f'<h4 id="{sub}">{html.escape(rot)}</h4>')
             else:
-                linhas.append(linha)
-        corpo = _legendar_tabelas(_html_corpo("\n".join(linhas)), tabelas)
+                trecho.append(linha)
+        _fechar_trecho(trecho, partes, tabelas)
+        corpo = "".join(partes)
         corpo_secoes.append((sid, rotulo, corpo))
 
     titulo = titulo_md or ident.titulo

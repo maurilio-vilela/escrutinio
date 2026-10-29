@@ -1,6 +1,8 @@
 """Ponto de entrada da API FastAPI."""
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,9 +17,18 @@ from app.llm.repositorio import RepositorioLaudos
 log = logging.getLogger("app")
 
 
+@asynccontextmanager
+async def _ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
+    # Na subida do servidor (não na importação do módulo): gerações interrompidas
+    # por um reinício não bloqueiam o recorte para sempre.
+    RepositorioLaudos(get_settings().laudos_path).reconciliar_orfaos()
+    yield
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
+        lifespan=_ciclo_de_vida,
         title="Escrutínio — Auditoria das Eleições Presidenciais 2026",
         version=__version__,
         description=(
@@ -48,8 +59,6 @@ def create_app() -> FastAPI:
 
     app.include_router(meta.router)
     app.include_router(consultas.router)
-    # Gerações interrompidas por um reinício não bloqueiam o recorte para sempre.
-    RepositorioLaudos(settings.laudos_path).reconciliar_orfaos()
     if not settings.producao:  # disparar ETL e estatística só fora de produção
         app.include_router(jobs.router)
     app.include_router(laudos.router)
