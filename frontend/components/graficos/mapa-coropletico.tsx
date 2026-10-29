@@ -16,6 +16,13 @@ export interface ValorArea {
   valor: number;
   linhas: string[];
   href?: string;
+  /** Cor própria (mapas de votos); sem ela, a classe da contagem decide. */
+  cor?: string;
+}
+
+export interface ItemLegenda {
+  cor: string;
+  rotulo: string;
 }
 
 /**
@@ -28,11 +35,15 @@ export function MapaCoropletico({
   valores,
   rotuloMetrica,
   limites = LIMITES_MUNICIPIO,
+  legenda,
+  semDados = "Sem alarmes",
 }: {
   areas: Area[];
   valores: Record<string, ValorArea>;
   rotuloMetrica: string;
   limites?: Limites;
+  legenda?: ItemLegenda[] | React.ReactNode;
+  semDados?: string;
 }) {
   const router = useRouter();
   const [foco, setFoco] = useState<{ area: Area; x: number; y: number } | null>(
@@ -51,13 +62,13 @@ export function MapaCoropletico({
       >
         {areas.map((a) => {
           const v = a.chave ? valores[a.chave] : undefined;
-          const c = classe(v?.valor ?? 0, limites);
+          const c = v?.cor ? 1 : classe(v?.valor ?? 0, limites);
           const clicavel = Boolean(v?.href);
           return (
             <path
               key={a.id}
               d={a.d}
-              fill={`var(--seq-${c})`}
+              fill={v?.cor ?? `var(--seq-${c})`}
               stroke="var(--superficie)"
               strokeWidth={0.6}
               className={
@@ -67,7 +78,9 @@ export function MapaCoropletico({
               }
               tabIndex={c > 0 && clicavel ? 0 : undefined}
               aria-label={
-                c > 0 ? `${a.nome}: ${v?.valor} ${rotuloMetrica}` : undefined
+                c > 0
+                  ? `${a.nome}: ${v?.cor ? (v.linhas[0] ?? "") : `${v?.valor} ${rotuloMetrica}`}`
+                  : undefined
               }
               onMouseMove={(e) => {
                 const r = (
@@ -120,25 +133,37 @@ export function MapaCoropletico({
               </div>
             ))
           ) : (
-            <div className="text-tinta-3">Sem alarmes</div>
+            <div className="text-tinta-3">{semDados}</div>
           )}
         </div>
       )}
-      <div
-        className="text-tinta-2 mt-2 flex flex-wrap items-center gap-3 text-xs"
-        aria-label="Legenda"
-      >
-        <span>{rotuloMetrica}:</span>
-        {rotulosClasse(limites).map((r, i) => (
-          <span key={r} className="flex items-center gap-1">
-            <span
-              className="border-linha inline-block h-3 w-4 rounded-sm border"
-              style={{ background: `var(--seq-${i})` }}
-            />
-            {r}
-          </span>
-        ))}
-      </div>
+      {legenda !== undefined && !Array.isArray(legenda) ? (
+        <div className="mt-2" aria-label="Legenda">
+          {legenda}
+        </div>
+      ) : (
+        <div
+          className="text-tinta-2 mt-2 flex flex-wrap items-center gap-3 text-xs"
+          aria-label="Legenda"
+        >
+          <span>{rotuloMetrica}:</span>
+          {(
+            (legenda as ItemLegenda[] | undefined) ??
+            rotulosClasse(limites).map((r, i) => ({
+              rotulo: r,
+              cor: `var(--seq-${i})`,
+            }))
+          ).map((l) => (
+            <span key={l.rotulo + l.cor} className="flex items-center gap-1">
+              <span
+                className="border-linha inline-block h-3 w-4 rounded-sm border"
+                style={{ background: l.cor }}
+              />
+              {l.rotulo}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

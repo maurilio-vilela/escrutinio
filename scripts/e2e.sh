@@ -14,7 +14,9 @@ PIDS=()
 FALHAS=0
 
 limpar() {
-  for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null || true; done
+  # cada serviço roda no próprio grupo de processos (setsid): matar o grupo
+  # encerra também os filhos (o next-server sobrevivia ao npx e prendia a porta)
+  for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null || true; done
   rm -rf "$TMP"
 }
 trap limpar EXIT
@@ -28,6 +30,13 @@ contem() {
   local url="$1" texto="$2" desc="$3" corpo
   corpo="$(curl -sf "$url" || true)"
   if grep -q -- "$texto" <<<"$corpo"; then ok "$desc"; else falha "$desc ($url não contém '$texto')"; fi
+}
+
+porta_livre() {
+  if (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; then
+    echo "A porta $1 já está em uso (servidor antigo?). Libere-a ou use E2E_API_PORT/E2E_WEB_PORT." >&2
+    exit 1
+  fi
 }
 
 esperar() {
@@ -48,7 +57,9 @@ cd "$RAIZ/backend"
 "$UV" run python scripts/run_stats.py --origem fixtures --db "$DB" 2>/dev/null | grep -E "Execução|Anomalias"
 
 etapa "2. API"
-"$UV" run uvicorn app.main:app --port "$API_PORT" >"$TMP/api.log" 2>&1 &
+# chave vazia: a variável de ambiente vence o .env local, que pode ter a chave real
+porta_livre "$API_PORT"
+ANTHROPIC_API_KEY="" setsid "$UV" run uvicorn app.main:app --port "$API_PORT" >"$TMP/api.log" 2>&1 &
 PIDS+=($!)
 esperar "http://localhost:$API_PORT/health"
 A="http://localhost:$API_PORT"
@@ -58,6 +69,9 @@ contem "$A/deltas?metrica=taxa_abstencao" 'FEIJÓ' "quedas de abstenção planta
 contem "$A/deltas?tipo=salto_zero" 'RORAINÓPOLIS' "saltos a partir de zero A4 na API"
 contem "$A/agregacoes" '"total":8' "agregações A5 fora dos alarmes"
 contem "$A/benford?apenas_anomalias=true" 'CANTÁ' "último dígito A6 na API"
+contem "$A/repeticoes-nacionais?apenas_anomalias=true" '"qt_votos":128' "repetição nacional A7 na API"
+contem "$A/comparativo/origem-votos" '"residuo","descricao"' "origem dos votos na API"
+contem "$A/filtros/candidatos?turno=2" '"sg_partido":"PFA"' "partidos das candidaturas"
 CODIGO=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$A/laudos" -H 'content-type: application/json' -d '{"nivel":"brasil"}')
 [ "$CODIGO" = "503" ] && ok "laudo sem chave responde 503" || falha "laudo sem chave respondeu $CODIGO"
 
@@ -65,7 +79,8 @@ etapa "3. Dashboard (build de produção)"
 cd "$RAIZ/frontend"
 NEXT_PUBLIC_API_URL="$A" npm run -s build >"$TMP/build.log" 2>&1 || { tail -30 "$TMP/build.log"; falha "next build"; exit 1; }
 ok "next build"
-API_URL="$A" npx next start -p "$WEB_PORT" >"$TMP/web.log" 2>&1 &
+porta_livre "$WEB_PORT"
+API_URL="$A" setsid npx next start -p "$WEB_PORT" >"$TMP/web.log" 2>&1 &
 PIDS+=($!)
 esperar "http://localhost:$WEB_PORT"
 W="http://localhost:$WEB_PORT"
@@ -76,6 +91,10 @@ contem "$W/deltas?metrica=taxa_abstencao" "Feijó" "abstenção A3 no dashboard"
 contem "$W/benford?apenas_anomalias=true" "Cantá" "último dígito A6 no dashboard"
 contem "$W/deltas?aba=agregacoes" "Ausente no 2º turno" "aba de agregações"
 contem "$W/laudos" "Novo laudo" "página de laudos"
+contem "$W/mapa/votos" "Disputa entre os finalistas" "mapa de votos"
+contem "$W/comparativo" "De onde vieram os votos acrescidos" "comparativo entre turnos"
+contem "$W/repeticoes/nacional" "128" "repetição nacional A7 no dashboard"
+contem "$W/api/comparativo/secoes.csv?uf=AC" "Abstenções diferença" "exportação CSV pelo proxy"
 contem "$W/api/meta" '"fonte_dados":"sintetico"' "proxy /api do dashboard"
 ID=$(curl -s "$A/repeticoes?limite=1" | python3 -c "import json,sys;print(json.load(sys.stdin)['itens'][0]['id'])")
 contem "$W/repeticoes/$ID" "exatamente 114 votos" "detalhe do cluster"

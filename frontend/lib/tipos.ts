@@ -53,6 +53,11 @@ export interface Candidato {
   qt_votos_total: number;
   share_validos: number | null;
   finalista: boolean;
+  nm_urna?: string | null;
+  nr_partido?: number | null;
+  sg_partido?: string | null;
+  nm_partido?: string | null;
+  ds_coligacao?: string | null;
 }
 
 export interface UF {
@@ -306,4 +311,176 @@ export interface MalhaGeo {
     casados: number;
     tse_sem_par: string[];
   };
+}
+
+// ------------------------------------------------- votos e comparativo (T26)
+export interface VotoCandidatoRegiao {
+  nr_votavel: number;
+  votos_t1: number | null;
+  votos_t2: number | null;
+  share_t1: number | null;
+  share_t2: number | null;
+  delta_votos: number | null;
+  delta_share: number | null;
+}
+
+export interface VotosRegiao {
+  sg_uf: string;
+  cd_municipio: number | null;
+  nm_municipio: string | null;
+  n_secoes: number;
+  validos_t1: number | null;
+  validos_t2: number | null;
+  vencedor_t1: number | null;
+  vencedor_t2: number | null;
+  margem_t1: number | null;
+  margem_t2: number | null;
+  candidatos: VotoCandidatoRegiao[];
+}
+
+export interface VotoCandidatoSecao {
+  nr_votavel: number;
+  finalista: boolean;
+  votos_t1: number | null;
+  votos_t2: number | null;
+  delta: number | null;
+  delta_comparaveis?: number | null;
+}
+
+export interface ComparativoSecao {
+  sg_uf: string;
+  cd_municipio: number;
+  nr_zona: number;
+  nr_secao: number;
+  nm_municipio: string | null;
+  nr_local_votacao: number | null;
+  situacao_reconciliacao: string;
+  qt_aptos_t1: number | null;
+  qt_aptos_t2: number | null;
+  delta_aptos: number | null;
+  qt_comparecimento_t1: number | null;
+  qt_comparecimento_t2: number | null;
+  delta_comparecimento: number | null;
+  qt_abstencoes_t1: number | null;
+  qt_abstencoes_t2: number | null;
+  delta_abstencoes: number | null;
+  qt_validos_t1: number | null;
+  qt_validos_t2: number | null;
+  delta_validos: number | null;
+  qt_brancos_t1: number | null;
+  qt_brancos_t2: number | null;
+  delta_brancos: number | null;
+  qt_nulos_t1: number | null;
+  qt_nulos_t2: number | null;
+  delta_nulos: number | null;
+  votos_outros_t1: number | null;
+  ganho_finalistas: number | null;
+  fonte_outros_t1: number | null;
+  fonte_abstencoes: number | null;
+  fonte_brancos: number | null;
+  fonte_nulos: number | null;
+  fonte_aptos: number | null;
+  residuo_balanco: number | null;
+  candidatos: VotoCandidatoSecao[];
+}
+
+export interface TotaisTurnos {
+  t1: number | null;
+  t2: number | null;
+  delta: number | null;
+  delta_comparaveis?: number | null;
+}
+
+export interface ResumoComparativo {
+  n_secoes: number;
+  n_secoes_comparaveis: number;
+  aptos: TotaisTurnos;
+  comparecimento: TotaisTurnos;
+  abstencoes: TotaisTurnos;
+  validos: TotaisTurnos;
+  brancos: TotaisTurnos;
+  nulos: TotaisTurnos;
+  votos_outros_t1: number | null;
+  candidatos: VotoCandidatoSecao[];
+}
+
+export interface TransferenciaEstimada {
+  fonte: "outros_t1" | "comparecimento" | "brancos" | "nulos";
+  descricao: string;
+  pct_para_candidato: number;
+  ic95_inferior_pct: number;
+  ic95_superior_pct: number;
+  votos_estimados: number;
+  plausivel: boolean;
+  pct_limitada_0_100: number;
+  votos_estimados_limitada: number;
+}
+
+export interface FinalistaComparativo {
+  nr_votavel: number;
+  nm_votavel: string;
+  sg_partido: string | null;
+  votos_t1: number;
+  votos_t2: number;
+  ganho_votos: number;
+  r2_modelo: number | null;
+  transferencias: TransferenciaEstimada[];
+}
+
+export interface FonteVotos {
+  fonte: "outros_t1" | "abstencoes" | "brancos" | "nulos" | "aptos" | "residuo";
+  descricao: string;
+  votos: number;
+}
+
+export interface TotalTurnos {
+  t1: number;
+  t2: number;
+  diferenca: number;
+}
+
+export interface ComparativoTurnos {
+  secoes_no_escopo: number;
+  secoes_comparaveis: number;
+  aptos: TotalTurnos;
+  comparecimento: TotalTurnos;
+  abstencoes: TotalTurnos;
+  brancos: TotalTurnos;
+  nulos: TotalTurnos;
+  votos_demais_candidatos_t1: number;
+  ganho_conjunto_finalistas: number;
+  fontes: FonteVotos[];
+  finalistas: FinalistaComparativo[];
+  estimativa_disponivel: boolean;
+  ressalvas: string[];
+}
+
+export interface RepeticaoNacionalItem {
+  nr_turno: number;
+  nr_votavel: number;
+  nm_votavel: string | null;
+  sg_partido: string | null;
+  qt_votos: number;
+  secoes: number;
+  esperado: number | null;
+  excesso: number | null;
+  z: number | null;
+  p_value: number | null;
+  q_value: number | null;
+  testado: boolean;
+  anomalia: boolean;
+  n_ufs: number | null;
+  n_municipios: number | null;
+  n_zonas: number | null;
+  zona_mais_frequente: string | null;
+  secoes_na_zona_mais_frequente: number | null;
+}
+
+export interface SecaoComValor {
+  sg_uf: string;
+  cd_municipio: number;
+  nm_municipio: string | null;
+  nr_zona: number;
+  nr_secao: number;
+  qt_votos: number;
 }

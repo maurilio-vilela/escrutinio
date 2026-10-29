@@ -17,6 +17,21 @@ para auditores, jornalistas e analistas. A tarefa de cada tela é mostrar
 | `--plano` / `--superficie` | `#eef1f1` / `#fbfcfc` | `#0e1418` / `#141b20` | Fundo e painéis |
 | `--tinta` / `-2` / `-3` | `#14212b` / `#4a5862` / `#6f7c84` | `#e6ecee` / `#b4c0c5` / `#85929a` | Texto |
 
+### Partidos (mapa de votos e comparativo)
+
+A pedido do usuário, as telas de votos usam as cores dos partidos: **azul para
+o PL** (`--part-pl` `#0b4fc0`), **vermelho para o PT** (`--part-pt` `#d0121e`)
+e ardósia para os demais. Cada partido tem uma rampa de 4 passos
+(`--rampa-<partido>-1..4`) em que **mais votos = cor mais escura e intensa**,
+com os mesmos valores nos dois temas, para que a leitura não se inverta no
+escuro. A classe 0 (sem ganho, share muito baixo) é o neutro `--seq-0`.
+
+- **Validação:** ΔE de daltonismo de 25,4 entre o azul e o vermelho.
+- **Convivência com o laranja de alarme:** o vermelho fica perto dele, mas as
+  telas de votos não exibem alarmes, então os dois nunca aparecem juntos.
+- **Rampa sequencial (`--seq-1..4`):** também usa os mesmos valores nos dois
+  temas.
+
 As cores de dados foram validadas com o validador de paleta (ΔE de
 daltonismo 24,7 no claro e 26,8 no escuro; contraste ≥ 3:1 nas superfícies do
 projeto). O tema escuro tem passos próprios, não é uma inversão.

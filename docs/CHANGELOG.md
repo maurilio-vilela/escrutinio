@@ -2,7 +2,7 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [Não publicado]
+## [1.1.0] - 2026-10-29
 
 ### Adicionado
 - Candidaturas do TSE (`consulta_cand`, opcional): partido, nome de urna e
@@ -21,8 +21,23 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Contrato do relatório 1.1: `repeticoes_nacionais` e `comparativo_turnos`;
   o laudo ganhou as seções correspondentes (T26).
 
+- Dashboard (T27):
+  - `/mapa/votos`: disputa entre os finalistas, votos de um candidato e ganho
+    do 1º para o 2º turno, por UF e por município, com os totais do recorte.
+  - `/comparativo`: totais, origem dos votos, tabela seção por seção com
+    todos os candidatos e exportação CSV.
+  - `/repeticoes/nacional`: histograma nacional, alarmes e seções de cada
+    valor.
+- Cores por partido: azul para o PL e vermelho para o PT. Mais votos dão cor
+  mais intensa, igual nos dois temas.
+
 ### Corrigido
 - Testes liam a `ANTHROPIC_API_KEY` do `.env` local (T26).
+- `make e2e`:
+  - um `next-server` órfão de execuções anteriores sobrevivia ao fim do teste
+    e prendia a porta 3020;
+  - agora os serviços rodam em grupo de processos próprio e as portas são
+    verificadas antes (T27).
 
 ## [1.0.0] - 2026-10-28
 
