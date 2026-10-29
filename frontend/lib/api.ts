@@ -1,29 +1,37 @@
 /**
- * Cliente tipado da API FastAPI.
- * Os tipos espelham os schemas Pydantic em backend/app/schemas.
+ * Cliente da API FastAPI.
+ *
+ * No servidor Next, as chamadas vão direto para `API_URL` (lida em tempo de
+ * execução). No navegador, passam pelo proxy same-origin `/api/...`
+ * (app/api/[...caminho]/route.ts), o que dispensa CORS.
  */
+import type {
+  BenfordItem,
+  Candidato,
+  ContagemRegiao,
+  DeltaItem,
+  Agregacao,
+  FichaSecao,
+  Laudo,
+  LaudoResumo,
+  Meta,
+  MetricaDelta,
+  Municipio,
+  Pagina,
+  RepeticaoDetalhe,
+  RepeticaoItem,
+  UF,
+} from "./tipos";
 
-/**
- * URL da API. No servidor Next, `API_URL` é lida em tempo de execução
- * (útil no Docker). No navegador só existe `NEXT_PUBLIC_API_URL`,
- * que é fixada no momento do build.
- */
 export const API_URL =
   process.env.API_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:8000";
 
-export interface Health {
-  status: string;
-  versao: string;
-}
-
-export interface Meta {
-  versao: string;
-  ambiente: string;
-  banco_disponivel: boolean;
-  ressalva: string;
-}
+export type Params = Record<
+  string,
+  string | number | boolean | undefined | null
+>;
 
 export class ApiError extends Error {
   constructor(
@@ -37,25 +45,94 @@ export class ApiError extends Error {
 
 export function buildUrl(
   path: string,
-  params?: Record<string, string | number | boolean | undefined>,
+  params?: Params,
   base: string = API_URL,
 ): string {
-  const url = new URL(path, base.endsWith("/") ? base : `${base}/`);
+  const url = new URL(
+    path.replace(/^\//, ""),
+    base.endsWith("/") ? base : `${base}/`,
+  );
   for (const [key, value] of Object.entries(params ?? {})) {
-    if (value !== undefined) url.searchParams.set(key, String(value));
+    if (value !== undefined && value !== null && value !== "") {
+      url.searchParams.set(key, String(value));
+    }
   }
   return url.toString();
 }
 
-export async function apiGet<T>(
-  path: string,
-  params?: Record<string, string | number | boolean | undefined>,
-): Promise<T> {
-  const resp = await fetch(buildUrl(path, params), { cache: "no-store" });
-  if (!resp.ok) {
-    throw new ApiError(resp.status, `GET ${path} falhou com ${resp.status}`);
+function baseAtual(): string {
+  return typeof window === "undefined"
+    ? API_URL
+    : `${window.location.origin}/api/`;
+}
+
+async function lerErro(resp: Response): Promise<string> {
+  try {
+    const corpo = (await resp.json()) as { detail?: unknown };
+    if (typeof corpo.detail === "string") return corpo.detail;
+    if (Array.isArray(corpo.detail)) return "Parâmetros inválidos.";
+  } catch {
+    /* corpo não é JSON */
   }
+  return `A API respondeu ${resp.status}.`;
+}
+
+export async function apiGet<T>(path: string, params?: Params): Promise<T> {
+  const resp = await fetch(buildUrl(path, params, baseAtual()), {
+    cache: "no-store",
+  });
+  if (!resp.ok) throw new ApiError(resp.status, await lerErro(resp));
   return (await resp.json()) as T;
 }
 
-export const getMeta = () => apiGet<Meta>("meta");
+export async function apiPost<T>(path: string, corpo: unknown): Promise<T> {
+  const resp = await fetch(buildUrl(path, undefined, baseAtual()), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(corpo),
+    cache: "no-store",
+  });
+  if (!resp.ok) throw new ApiError(resp.status, await lerErro(resp));
+  return (await resp.json()) as T;
+}
+
+/** Resultado que não derruba a página: erro vira mensagem exibível. */
+export type Resultado<T> =
+  { ok: true; dados: T } | { ok: false; erro: string; status: number };
+
+export async function tentar<T>(p: Promise<T>): Promise<Resultado<T>> {
+  try {
+    return { ok: true, dados: await p };
+  } catch (e) {
+    if (e instanceof ApiError)
+      return { ok: false, erro: e.message, status: e.status };
+    return {
+      ok: false,
+      erro: "Não foi possível falar com a API. Verifique se ela está rodando (make api).",
+      status: 0,
+    };
+  }
+}
+
+export const api = {
+  meta: () => apiGet<Meta>("meta"),
+  candidatos: (turno?: number) =>
+    apiGet<Candidato[]>("filtros/candidatos", { turno }),
+  ufs: () => apiGet<UF[]>("filtros/ufs"),
+  municipios: (uf?: string) =>
+    apiGet<Municipio[]>("filtros/municipios", { uf }),
+  benford: (p: Params) => apiGet<Pagina<BenfordItem>>("benford", p),
+  repeticoes: (p: Params) => apiGet<Pagina<RepeticaoItem>>("repeticoes", p),
+  repeticao: (id: string) =>
+    apiGet<RepeticaoDetalhe>(`repeticoes/${encodeURIComponent(id)}`),
+  deltas: (p: Params) => apiGet<Pagina<DeltaItem>>("deltas", p),
+  metricas: () => apiGet<MetricaDelta[]>("deltas/metricas"),
+  agregacoes: (p: Params) => apiGet<Pagina<Agregacao>>("agregacoes", p),
+  secao: (uf: string, mun: number, zona: number, secao: number) =>
+    apiGet<FichaSecao>(`secoes/${uf}/${mun}/${zona}/${secao}`),
+  mapaUfs: () => apiGet<ContagemRegiao[]>("mapa/ufs"),
+  mapaMunicipios: (uf?: string) =>
+    apiGet<ContagemRegiao[]>("mapa/municipios", { uf }),
+  laudos: () => apiGet<LaudoResumo[]>("laudos"),
+  laudo: (id: string) => apiGet<Laudo>(`laudos/${encodeURIComponent(id)}`),
+};

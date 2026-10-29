@@ -1,53 +1,280 @@
-import { getMeta, type Meta } from "@/lib/api";
+import Link from "next/link";
+import { ReguaRaridade, type Faixa } from "@/components/regua-raridade";
+import {
+  Cabecalho,
+  Erro,
+  Painel,
+  Tabela,
+  td,
+  tdNum,
+  th,
+  thNum,
+} from "@/components/ui";
+import { api, tentar } from "@/lib/api";
+import { NOMES_TESTE, nomeCurto, numero, z } from "@/lib/formato";
+import type { DeltaItem } from "@/lib/tipos";
 
-// Página renderizada a cada requisição: depende do estado da API.
 export const dynamic = "force-dynamic";
 
-async function carregarMeta(): Promise<Meta | null> {
-  try {
-    return await getMeta();
-  } catch {
-    return null;
-  }
+function hrefSecao(
+  d: Pick<DeltaItem, "sg_uf" | "cd_municipio" | "nr_zona" | "nr_secao">,
+) {
+  return `/secoes/${d.sg_uf}/${d.cd_municipio}/${d.nr_zona}/${d.nr_secao}`;
 }
 
-export default async function Home() {
-  const meta = await carregarMeta();
+export default async function VisaoGeral() {
+  const [meta, dig, rep, del, ufs, agreg, metricas] = await Promise.all([
+    tentar(api.meta()),
+    tentar(api.benford({ apenas_anomalias: true, limite: 500 })),
+    tentar(api.repeticoes({ limite: 500 })),
+    tentar(api.deltas({ limite: 500 })),
+    tentar(api.mapaUfs()),
+    tentar(api.agregacoes({ limite: 1 })),
+    tentar(api.metricas()),
+  ]);
+
+  if (!meta.ok) return <Erro mensagem={meta.erro} />;
+  const m = meta.dados;
+  if (!m.ultima_execucao || !dig.ok || !rep.ok || !del.ok) {
+    return (
+      <>
+        <Cabecalho titulo="Auditoria estatística da votação por seção" />
+        <Erro
+          mensagem={
+            m.banco_disponivel
+              ? "O motor estatístico ainda não foi executado sobre estes dados. Rode make stats (ou make pipeline-fixtures)."
+              : "O banco analítico ainda não existe. Rode make dados para baixar e processar os dados do TSE, ou make pipeline-fixtures para dados sintéticos."
+          }
+        />
+      </>
+    );
+  }
+
+  const descMetrica = new Map(
+    (metricas.ok ? metricas.dados : []).map((x) => [x.metrica, x.descricao]),
+  );
+  const deltasZ = del.dados.itens.filter(
+    (d) => d.tipo === "delta_extremo" && d.p_value !== null,
+  );
+  const regrasDiretas = del.dados.itens.filter(
+    (d) => d.tipo !== "delta_extremo",
+  );
+  const secoesDelta = new Set(del.dados.itens.map(hrefSecao)).size;
+
+  const faixas: Faixa[] = [
+    {
+      nome: "Último dígito",
+      marcas: dig.dados.itens.map((b) => ({
+        id: `${b.nivel}-${b.nr_turno}-${b.sg_uf}-${b.cd_municipio}-${b.nr_votavel}-${b.teste}`,
+        p: b.p_value ?? 1,
+        rotulo: `${nomeCurto(b.nm_votavel)}, ${b.nr_turno}º turno · ${b.nm_municipio ? `${nomeCurto(b.nm_municipio)}/` : "UF "}${b.sg_uf}`,
+        href: `/benford?teste=${b.teste}&uf=${b.sg_uf}${b.cd_municipio ? `&municipio=${b.cd_municipio}` : "&nivel=uf"}&candidato=${b.nr_votavel}&turno=${b.nr_turno}`,
+      })),
+    },
+    {
+      nome: "Repetições",
+      marcas: rep.dados.itens.map((r) => ({
+        id: r.id,
+        p: r.p_combinado,
+        rotulo: `${r.obs} seções com ${r.qt_votos} votos para ${nomeCurto(r.nm_votavel)} · zona ${r.nr_zona}/${r.sg_uf}`,
+        href: `/repeticoes/${r.id}`,
+      })),
+    },
+    {
+      nome: "Variações entre turnos",
+      marcas: deltasZ.map((d) => ({
+        id: `${hrefSecao(d)}-${d.metrica}`,
+        p: d.p_value as number,
+        rotulo: `${descMetrica.get(d.metrica) ?? d.metrica} · seção ${d.nr_secao}, zona ${d.nr_zona}, ${nomeCurto(d.nm_municipio)}/${d.sg_uf} · z ${z(d.z_robusto)}`,
+        href: hrefSecao(d),
+      })),
+    },
+  ];
+
+  const cartoes = [
+    {
+      href: "/benford",
+      titulo: "Último dígito",
+      valor: dig.dados.total,
+      unidade: "grupos",
+      texto:
+        "Municípios ou UFs em que o dígito das unidades dos votos foge do esperado.",
+    },
+    {
+      href: "/repeticoes",
+      titulo: "Repetições",
+      valor: rep.dados.total,
+      unidade: "clusters",
+      texto:
+        "Zonas com mais seções do que o esperado com o mesmo número exato de votos.",
+    },
+    {
+      href: "/deltas",
+      titulo: "Variações entre turnos",
+      valor: secoesDelta,
+      unidade: "seções",
+      texto: `${del.dados.total} variações extremas de abstenção, brancos e nulos ou votação entre o 1º e o 2º turno.`,
+    },
+    {
+      href: "/deltas?aba=agregacoes",
+      titulo: "Agregações",
+      valor: agreg.ok ? agreg.dados.total : 0,
+      unidade: "seções",
+      texto:
+        "Seções agregadas ou não instaladas, tratadas à parte e fora dos alarmes.",
+    },
+  ];
+
+  const ufsOrdenadas = ufs.ok
+    ? [...ufs.dados].sort(
+        (a, b) =>
+          b.total_anomalias - a.total_anomalias ||
+          a.sg_uf.localeCompare(b.sg_uf),
+      )
+    : [];
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">
-        Auditoria Estatística — Eleições 2026
-      </h1>
-      <p className="mt-2 text-sm opacity-70">
-        Votação por seção, cargo Presidente, 1º e 2º turnos (dados abertos do
-        TSE).
-      </p>
+    <>
+      <Cabecalho
+        sobre={`Eleições ${m.ano} · Presidente · 1º e 2º turnos`}
+        titulo="Onde estão os padrões raros na votação por seção"
+      >
+        <p>
+          O motor estatístico comparou {numero(m.secoes)} seções com o padrão do
+          próprio entorno. Abaixo, cada alarme aparece na régua de raridade.{" "}
+          {m.ressalva}
+        </p>
+      </Cabecalho>
 
-      <section className="mt-8 rounded-lg border border-black/10 p-4 dark:border-white/15">
-        <h2 className="font-medium">Status do sistema</h2>
-        {meta ? (
-          <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
-            <dt className="opacity-70">API</dt>
-            <dd>online (v{meta.versao})</dd>
-            <dt className="opacity-70">Ambiente</dt>
-            <dd>{meta.ambiente}</dd>
-            <dt className="opacity-70">Banco analítico</dt>
-            <dd>
-              {meta.banco_disponivel ? "disponível" : "ainda não carregado"}
-            </dd>
-          </dl>
-        ) : (
-          <p className="mt-3 text-sm text-red-600 dark:text-red-400">
-            API indisponível. Inicie o back-end com <code>make api</code>.
-          </p>
-        )}
-      </section>
+      <Painel className="mb-6">
+        <ReguaRaridade faixas={faixas} />
+      </Painel>
 
-      <p className="mt-6 text-sm opacity-70">
-        {meta?.ressalva ??
-          "Anomalias estatísticas indicam onde olhar, não o que concluir."}
-      </p>
-    </main>
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {cartoes.map((c) => (
+          <Link
+            key={c.href}
+            href={c.href}
+            className="border-linha bg-superficie hover:border-eixo group rounded-md border p-4 transition-colors"
+          >
+            <span className="text-tinta-2 text-sm font-medium">{c.titulo}</span>
+            <span className="mt-1 flex items-baseline gap-1.5">
+              <span className="titulo text-4xl font-bold">
+                {numero(c.valor)}
+              </span>
+              <span className="text-tinta-3 text-sm">{c.unidade}</span>
+            </span>
+            <span className="text-tinta-2 mt-2 block text-sm">{c.texto}</span>
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+        <Painel
+          titulo="Alarmes por UF"
+          acao={
+            <Link href="/mapa" className="text-serie-1 text-sm">
+              Ver no mapa →
+            </Link>
+          }
+        >
+          <Tabela legenda="Alarmes por UF">
+            <thead>
+              <tr>
+                <th className={th}>UF</th>
+                <th className={thNum}>Seções</th>
+                <th className={thNum}>Dígitos</th>
+                <th className={thNum}>Repetições</th>
+                <th className={thNum}>Seções com variação</th>
+                <th className={thNum}>Maior |z|</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ufsOrdenadas.map((u) => (
+                <tr key={u.sg_uf}>
+                  <td className={td}>
+                    <Link
+                      href={`/mapa?uf=${u.sg_uf}`}
+                      className="hover:text-serie-1 font-medium"
+                    >
+                      {u.sg_uf === "ZZ" ? "Exterior" : u.sg_uf}
+                    </Link>
+                  </td>
+                  <td className={tdNum}>{numero(u.n_secoes)}</td>
+                  <td className={tdNum}>{u.anomalias_digitos || "·"}</td>
+                  <td className={tdNum}>{u.anomalias_repeticoes || "·"}</td>
+                  <td className={tdNum}>
+                    {u.secoes_com_anomalia_delta || "·"}
+                  </td>
+                  <td className={tdNum}>{z(u.max_z_delta)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tabela>
+        </Painel>
+
+        <div className="flex flex-col gap-6">
+          <Painel titulo="Regras diretas">
+            <p className="text-tinta-2 mb-2 text-sm">
+              Seções que saíram de zero votos para votação normal, ou o
+              contrário, sem sinal de agregação. Não dependem de modelo
+              estatístico.
+            </p>
+            {regrasDiretas.length === 0 ? (
+              <p className="text-tinta-3 text-sm">Nenhum caso.</p>
+            ) : (
+              <ul className="divide-linha divide-y text-sm">
+                {regrasDiretas.map((d) => (
+                  <li key={`${hrefSecao(d)}-${d.metrica}`} className="py-2">
+                    <Link href={hrefSecao(d)} className="hover:text-serie-1">
+                      Seção {d.nr_secao}, zona {d.nr_zona} ·{" "}
+                      {nomeCurto(d.nm_municipio)}/{d.sg_uf}
+                    </Link>
+                    <span className="num text-tinta-2 block text-xs">
+                      {numero(d.valor_t1)} → {numero(d.valor_t2)}{" "}
+                      {d.metrica === "qt_comparecimento"
+                        ? "eleitores"
+                        : "votos"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Painel>
+
+          <Painel titulo="Dados e execução">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt className="text-tinta-3">Seções</dt>
+              <dd className="num">{numero(m.secoes)}</dd>
+              <dt className="text-tinta-3">Nos dois turnos</dt>
+              <dd className="num">
+                {numero(m.reconciliacao.secoes_ambos_turnos)}
+              </dd>
+              <dt className="text-tinta-3">Exterior</dt>
+              <dd className="num">{numero(m.reconciliacao.secoes_exterior)}</dd>
+              <dt className="text-tinta-3">Votos ≠ comparecimento</dt>
+              <dd className="num">
+                {numero(
+                  m.reconciliacao.secoes_soma_votos_diferente_comparecimento,
+                )}
+              </dd>
+              <dt className="text-tinta-3">Testes de dígitos</dt>
+              <dd>
+                {Object.values(NOMES_TESTE).length} tipos, só o último gera
+                alarme
+              </dd>
+              <dt className="text-tinta-3">Falsas descobertas</dt>
+              <dd>controladas em 5% por módulo</dd>
+            </dl>
+            <Link
+              href="/laudos"
+              className="text-serie-1 mt-3 inline-block text-sm"
+            >
+              Gerar laudo deste resultado →
+            </Link>
+          </Painel>
+        </div>
+      </div>
+    </>
   );
 }

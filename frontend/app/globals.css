@@ -1,26 +1,185 @@
 @import "tailwindcss";
 
+/*
+ * Tokens do projeto. Cores derivadas da urna eletrônica: laranja da tecla
+ * CORRIGE para anomalia, verde da tecla CONFIRMA para conformidade, azul-tinta
+ * para dados observados. Validadas para daltonismo (ΔE ≥ 24) nos dois temas.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light;
+  --plano: #eef1f1;
+  --superficie: #fbfcfc;
+  --superficie-2: #f3f6f6;
+  --tinta: #14212b;
+  --tinta-2: #4a5862;
+  --tinta-3: #6f7c84;
+  --linha: #dce2e3;
+  --eixo: #c2cbcd;
+  --serie-1: #2a78d6;
+  --anomalia: #eb6834;
+  --anomalia-texto: #b8461a;
+  --anomalia-fundo: #fdeee6;
+  --conforme: #0ca30c;
+  --conforme-texto: #006300;
+  --aviso: #fab219;
+  --aviso-fundo: #fff4d6;
+  --foco: #2a78d6;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --plano: #0e1418;
+    --superficie: #141b20;
+    --superficie-2: #1a232a;
+    --tinta: #e6ecee;
+    --tinta-2: #b4c0c5;
+    --tinta-3: #85929a;
+    --linha: #26323a;
+    --eixo: #34434c;
+    --serie-1: #3987e5;
+    --anomalia: #d95926;
+    --anomalia-texto: #f08a5d;
+    --anomalia-fundo: #2a1a12;
+    --conforme: #0ca30c;
+    --conforme-texto: #3fc63f;
+    --aviso: #fab219;
+    --aviso-fundo: #2b2410;
+    --foco: #6da7ec;
   }
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plano: #0e1418;
+  --superficie: #141b20;
+  --superficie-2: #1a232a;
+  --tinta: #e6ecee;
+  --tinta-2: #b4c0c5;
+  --tinta-3: #85929a;
+  --linha: #26323a;
+  --eixo: #34434c;
+  --serie-1: #3987e5;
+  --anomalia: #d95926;
+  --anomalia-texto: #f08a5d;
+  --anomalia-fundo: #2a1a12;
+  --conforme: #0ca30c;
+  --conforme-texto: #3fc63f;
+  --aviso: #fab219;
+  --aviso-fundo: #2b2410;
+  --foco: #6da7ec;
+}
+
+@theme inline {
+  --color-plano: var(--plano);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-linha: var(--linha);
+  --color-eixo: var(--eixo);
+  --color-serie-1: var(--serie-1);
+  --color-anomalia: var(--anomalia);
+  --color-anomalia-texto: var(--anomalia-texto);
+  --color-anomalia-fundo: var(--anomalia-fundo);
+  --color-conforme: var(--conforme);
+  --color-conforme-texto: var(--conforme-texto);
+  --color-aviso: var(--aviso);
+  --color-aviso-fundo: var(--aviso-fundo);
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-display: var(--font-archivo), var(--font-plex-sans), sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, serif;
+}
+
+html {
+  background: var(--plano);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  background: var(--plano);
+  color: var(--tinta);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Títulos: Archivo condensado. */
+.titulo {
+  font-family: var(--font-display);
+  font-stretch: 78%;
+  font-variation-settings: "wdth" 78;
+  letter-spacing: -0.01em;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Texto do laudo (documento). */
+.laudo {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+.laudo h2 {
+  font-family: var(--font-display);
+  font-stretch: 78%;
+  font-variation-settings: "wdth" 78;
+  font-size: 1.5rem;
+  font-weight: 650;
+  margin: 2rem 0 0.5rem;
+}
+.laudo h3 {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.25rem;
+}
+.laudo p,
+.laudo ul,
+.laudo ol {
+  margin: 0.6rem 0;
+}
+.laudo ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.laudo ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.laudo table {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+.laudo th,
+.laudo td {
+  border-bottom: 1px solid var(--linha);
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  text-align: left;
+}
+.laudo blockquote {
+  border-left: 3px solid var(--aviso);
+  padding-left: 0.75rem;
+  color: var(--tinta-2);
 }
