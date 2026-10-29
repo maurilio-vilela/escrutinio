@@ -101,3 +101,11 @@ export const NOMES_TIPO_DELTA: Record<string, string> = {
   salto_zero: "Salto a partir de zero",
   salto_zero_candidato: "Candidato de zero a muitos votos",
 };
+
+/** Rótulo curto de uma métrica de delta: "Válidos: Luiz Inácio Lula da Silva". */
+export function rotuloMetrica(descricao: string): string {
+  const prefixo = "Percentual dos votos válidos de ";
+  return descricao.startsWith(prefixo)
+    ? `Válidos: ${nomeCurto(descricao.slice(prefixo.length))}`
+    : descricao;
+}
