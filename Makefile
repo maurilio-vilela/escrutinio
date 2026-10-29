@@ -7,7 +7,7 @@ UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 PRECOMMIT ?= $(shell command -v pre-commit 2>/dev/null || echo $(HOME)/.local/bin/pre-commit)
 export PATH := $(HOME)/.local/bin:$(PATH)
 
-.PHONY: help setup api web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures
+.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ setup: ## Instala dependências do back-end (uv) e do front-end (npm)
 
 api: ## Sobe a API (padrão http://localhost:8000, docs em /docs). Porta: API_PORT=8010
 	cd backend && $(UV) run uvicorn app.main:app --reload --port $(API_PORT)
+
+api-fixtures: ## Sobe a API servindo o banco sintético (fixtures)
+	cd backend && ELEICOES_DUCKDB_PATH=$(CURDIR)/data/fixtures/2026/eleicoes2026_fixtures.duckdb $(UV) run uvicorn app.main:app --reload --port $(API_PORT)
 
 web: ## Sobe o front-end (padrão http://localhost:3000). Porta: WEB_PORT=3010
 	cd frontend && API_URL=http://localhost:$(API_PORT) npm run dev -- -p $(WEB_PORT)
