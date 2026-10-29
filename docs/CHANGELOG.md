@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- T05: gerador de dados sintéticos no layout do TSE 2026 com 6 anomalias
+  plantadas, manifesto de gabarito e `make fixtures`.
 - T03: pre-commit com higiene de arquivos, bloqueio de arquivos grandes,
   ruff, mypy, Prettier, ESLint e tsc; alvos `make hooks` e `make check`.
 - T02: Dockerfiles da API e do dashboard, `docker-compose.yml` com
