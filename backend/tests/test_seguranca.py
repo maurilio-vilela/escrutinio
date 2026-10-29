@@ -219,3 +219,20 @@ def test_cursor_gigante_400(client: TestClient) -> None:
 
     c = base64.urlsafe_b64encode(str(2**63).encode()).decode()
     assert client.get("/comparativo/secoes", params={"cursor": c}).status_code == 400
+
+
+def test_importar_a_api_nao_grava_dados(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Criar a aplicação não escreve nada; a reconciliação roda só na subida."""
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("ELEICOES_DATA_DIR", str(tmp_path / "dados"))
+    get_settings.cache_clear()
+    try:
+        app = create_app()
+        assert not (tmp_path / "dados").exists()
+        with TestClient(app):  # o ciclo de vida roda aqui
+            pass
+        assert (tmp_path / "dados" / "laudos.sqlite3").exists()
+    finally:
+        get_settings.cache_clear()
