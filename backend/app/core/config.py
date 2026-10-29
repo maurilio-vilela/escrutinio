@@ -27,7 +27,12 @@ class Settings(BaseSettings):
     benford_n_min: int = 100
     repeticoes_v_min: int = 5
     repeticoes_z_min: float = 3.0
+    repeticoes_alfa: float = 0.01
+    repeticoes_obs_min: int = 3
     deltas_z_min: float = 3.0
+    deltas_alfa: float = 0.01
+    deltas_salto_min: int = 100
+    deltas_grupo_n_min: int = 30
 
     # LLM (Época 4)
     llm_model: str = "claude-sonnet-5-5"

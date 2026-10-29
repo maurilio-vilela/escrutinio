@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- T08: utilidades estatísticas testadas, `docs/METODOLOGIA.md` v1 e ADR-008.
 - T04: downloader do TSE com cache, novas tentativas, verificação de
   integridade e manifesto com SHA-256; `make download` e `make dados`.
 - T07: camadas core e mart no DuckDB (zeros recompostos, cruzamento 1º × 2º

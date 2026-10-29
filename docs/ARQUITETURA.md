@@ -183,6 +183,10 @@ Detalhamento completo sairá em `docs/METODOLOGIA.md` na Época 2.
   indicador defensável. O laudo recebe essa ressalva como campo do JSON.
 
 ### 7.2 Clusterização de repetições exatas
+
+> Refinado pela ADR-008: o modelo principal passou a ser a expectativa local
+> (beta-binomial por zona); a hipergeométrica nacional ficou como contexto.
+> Metodologia vigente em [METODOLOGIA.md](METODOLOGIA.md).
 - Para cada `(turno, candidato, qt_votos = v)`: conta-se quantas seções no
   Brasil têm exatamente `v` votos (`K`) e quantas dessas caem em cada zona.
 - Hipótese nula: as `K` seções se distribuem entre zonas proporcionalmente ao
@@ -271,6 +275,7 @@ de linhas, estados de carregamento e vazio em todas as telas.
 - **ADR-005** Seções agregadas tratadas como categoria própria, não como anomalia.
 - **ADR-006** Next.js 16 em vez de 15 (vulnerabilidades no PostCSS do Next 15).
 - **ADR-007** `uv` como gerenciador do ambiente Python.
+- **ADR-008** Expectativa local (beta-binomial) como modelo principal de repetições.
 
 ---
 

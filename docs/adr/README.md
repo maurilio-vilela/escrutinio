@@ -13,3 +13,4 @@ a anterior quando a decisão muda.
 | 005 | Seções agregadas como categoria própria | Aceita (ver ARQUITETURA §11) |
 | [006](006-nextjs-16.md) | Next.js 16 em vez de 15 | Aceita |
 | [007](007-uv-gerenciador-python.md) | uv como gerenciador do ambiente Python | Aceita |
+| [008](008-modelo-local-repeticoes.md) | Expectativa local (beta-binomial) como modelo principal de repetições | Aceita |
