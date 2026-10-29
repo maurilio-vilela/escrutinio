@@ -1,0 +1,47 @@
+# Dados sintéticos (fixtures)
+
+Gerados por `make fixtures` em `data/fixtures/2026/` (não versionado).
+Reprodutíveis pela semente (`--seed`, padrão 2026).
+
+## Para que servem
+
+- Desenvolver e testar ETL, motor estatístico, API e dashboard sem o download
+  real de ~475 MB.
+- Servir de **gabarito**: cada anomalia plantada deve ser encontrada pelo
+  motor estatístico, e o caso benigno de agregação **não** deve ser apontado
+  como anomalia.
+
+## O que é gerado
+
+| Arquivo | Conteúdo |
+|---|---|
+| `votacao_secao_2026_BR.zip` | Layout idêntico ao do TSE; Presidente, 2 turnos; linhas com zero votos omitidas; 50 linhas de Governador para testar o filtro de cargo |
+| `detalhe_votacao_secao_2026.zip` | Membro `detalhe_votacao_secao_2026_BR.csv` com as 37 colunas de 2026 |
+| `manifesto_fixtures.json` | Semente, candidatos, finalistas e a lista de anomalias com as seções envolvidas |
+
+Geografia: 37 municípios reais de RR e AC, com **códigos TSE fictícios**
+(90010+ em RR e 91010+ em AC) e 6.270 seções. Candidatos fictícios
+(números 10 a 60, nomes terminados em "SINTETICO"). A descrição da eleição
+traz "(SINTETICO)".
+
+## Modelo gerador
+
+- Aptos por seção ~ Normal(330, 70) truncada em [60, 480].
+- Taxa de comparecimento da zona ~ Normal(0,80; 0,04); da seção ~ Beta em torno
+  da zona; comparecimento ~ Binomial.
+- Preferências: Dirichlet hierárquico nacional → zona (concentração 60) →
+  seção (concentração 400). Isso gera a sobredispersão que existe nos dados
+  reais e que um modelo binomial simples não captura.
+- 2º turno: votos dos eliminados migram para os finalistas com taxa de
+  transferência própria de cada zona, mais ruído por seção.
+
+## Anomalias plantadas (gabarito)
+
+| ID | Tipo | Onde | O que foi feito | Resultado esperado |
+|---|---|---|---|---|
+| A1 | Repetição | RR, Mucajaí, zona 6 | 15 seções com exatamente 114 votos para o candidato 20 no 1º turno | Cluster no topo do ranking de repetições |
+| A2 | Repetição | AC, Rio Branco, zona 9 | 10 seções com exatamente 37 votos para o candidato 30 (minoritário) | Cluster detectado |
+| A3 | Delta de abstenção | AC, Feijó | 6 seções com abstenção caindo para ~1% no 2º turno | Deltas anômalos de abstenção |
+| A4 | Salto a partir de zero | RR, Rorainópolis | 2 seções com 0 votos no 1º turno e votação normal no 2º, mesmos aptos | Classificadas como `salto_zero` |
+| A5 | Agregação (benigna) | RR, Boa Vista, zona 1 | 4 pares: a seção agregada some no 2º turno e a hospedeira soma aptos e votos | Classificadas como `provavel_agregacao`, **não** como anomalia |
+| A6 | Benford 2º dígito | RR, Cantá | Votos do candidato 10 arredondados para múltiplos de 5 | Município reprovado no teste do 2º dígito |

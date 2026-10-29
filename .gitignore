@@ -2,6 +2,7 @@
 data/raw/
 data/parquet/
 data/reports/
+data/geo/
 data/*.duckdb
 data/*.duckdb.wal
 
@@ -34,3 +35,4 @@ next-env.d.ts
 # Estado local de ferramentas do Claude Code
 .omc/
 .claude/settings.local.json
+data/fixtures/
