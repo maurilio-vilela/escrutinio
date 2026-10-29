@@ -262,6 +262,35 @@ O alarme fica marcado como "atenção", "possível explicação nos dados" ou "s
 explicação nos dados". A ata da seção e o contexto local seguem como
 conferência manual.
 
+## Análise por zona (T36, ADR-018)
+
+A zona é a unidade de partida. Testes da zona inteira, em cada turno:
+
+| Teste | Observado | Esperado | Cauda |
+|---|---|---|---|
+| Empates de um finalista | pares de seções com o mesmo número de votos (seções com ≥ 5 votos) | pares a 1 e 2 votos de distância, corrigidos pela curvatura gaussiana | t de Student ajustada aos escores; variância ajustada aos dados |
+| Resultado idêntico | pares com os mesmos votos para os dois finalistas | 4 vizinhos no plano dos finalistas, mesma correção; piso gaussiano | binomial negativa |
+| Concentração de alarmes | seções com alarme de variação ou biometria | total do país × fração de seções da zona | Poisson |
+| Zonas com o mesmo total (Brasil) | pares de zonas com o mesmo total de um finalista | pares a 1 e 2 votos | Poisson |
+
+**Por que extrapolar e não simular.** "Borrar" os votos em ±k e contar os
+empates subestima o esperado sempre que a distribuição tem curvatura. Na
+base real isso criaria um falso excesso de 6% de resultados idênticos. Os
+pares a distância δ seguem R(δ) ≈ R(0)·exp(−δ²/4σ²) numa forma gaussiana.
+Desfazendo esse fator, cada vizinho estima R(0) sem viés. Na base real, a
+soma observada e a esperada batem nos três critérios: 1.744.298 contra
+1.744.709, 1.583.185 contra 1.581.213 e 26.846 contra 27.254.
+
+**Variância.** O observado e o esperado vêm do mesmo histograma e andam
+juntos, então a variância da diferença é bem menor que a de Poisson.
+- **Empates:** a variância é ajustada aos próprios dados, como função de λ e do
+  número de seções. Na base real, a dispersão (obs − esp)²/var fica entre
+  0,98 e 1,08 em todas as faixas de λ.
+- **Resultado idêntico:** a variância analítica já é conservadora (0,8 a 0,95).
+
+**Critério.** q < 0,05 (BH por critério) e observado acima do esperado. A
+lista de zonas ordena primeiro as que têm alarme próprio, depois o menor q.
+
 ## Nível de significância unificado
 
 Os quatro módulos com alarmes usam taxa de falsas descobertas de 5%
@@ -302,6 +331,9 @@ podem ser falsos positivos.
 | Repetições nacionais | 1.381 valores | 0 |
 | Variações entre turnos | cerca de 2 milhões | 135 em 111 seções, mais 1 salto a partir de zero |
 | Agregações (fora dos alarmes) | — | 41 seções não instaladas |
+| Zonas: empates de um finalista | 10.560 zonas × turnos | 0 (Angatuba/SP 215 com q = 0,051) |
+| Zonas: resultado idêntico | 5.280 | 0 |
+| Zonas: concentração de alarmes | 2.641 zonas | 9 |
 
 ## Explicações benignas a considerar sempre
 

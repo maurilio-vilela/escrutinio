@@ -282,6 +282,25 @@ def main() -> None:
                 [f"Municípios de {uf}"],
             )
 
+    print("\n== Zonas (/zonas)")
+    v.api_obedece("zonas por UF", "/zonas", {"uf": uf}, lambda i: i["sg_uf"] == uf)
+    v.api_obedece(
+        "zonas só com alarme",
+        "/zonas",
+        {"apenas_alarmes": "true", "limite": 500},
+        lambda i: i["alarmes_zona"] > 0 or i["secoes_com_alarme"] > 0,
+    )
+    zs = v.itens("/zonas", ordem="uf", limite=500)
+    chaves = [(i["sg_uf"], i["nr_zona"]) for i in zs]
+    (ok if chaves == sorted(chaves) else falha)("API zonas ordenadas por UF e zona")
+    pr = [i["prioridade"] for i in v.itens("/zonas", limite=500)]
+    (ok if pr == sorted(pr) else falha)("API zonas em ordem de prioridade")
+    z0 = zs[0]
+    for filtro in (None, "identicas", "repetidas", "alarme"):
+        v.pagina(f"/zonas/{z0['sg_uf']}/{z0['nr_zona']}", {"secoes": filtro}, ["Seções da zona"])
+    v.pagina("/zonas", {"uf": uf, "apenas_alarmes": "true"}, ["Zonas em ordem de prioridade"])
+    v.pagina("/zonas", {"ordem": "n_secoes"}, ["Zonas em ordem de prioridade"])
+
     print("\n== Ficha da seção e laudos")
     v.pagina(f"/secoes/{uf}/{mun}/{d0['nr_zona']}/{d0['nr_secao']}", {}, ["Os dois turnos"])
     v.pagina("/laudos", {}, ["Novo laudo"])

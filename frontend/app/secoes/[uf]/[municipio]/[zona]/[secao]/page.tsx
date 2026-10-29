@@ -3,14 +3,15 @@ import type { Metadata } from "next";
 import {
   Cabecalho,
   Erro,
+  LinkTexto,
   Painel,
   SeloAnomalia,
   Tabela,
-  Vazio,
   td,
   tdNum,
   th,
   thNum,
+  Vazio,
 } from "@/components/ui";
 import { ListaChecagens, SeloResumo } from "@/components/checagens";
 import { api, tentar } from "@/lib/api";
@@ -103,6 +104,10 @@ export default async function FichaSecao({ params }: { params: P }) {
             {NOMES_SITUACAO[s.situacao_reconciliacao] ??
               s.situacao_reconciliacao}
           </b>
+          .{" "}
+          <LinkTexto href={`/zonas/${s.sg_uf}/${s.nr_zona}`}>
+            Ver a zona {s.nr_zona} inteira
+          </LinkTexto>
           .
         </p>
       </Cabecalho>

@@ -88,6 +88,7 @@ def test_mad_e_classificacao() -> None:
         (0.0321, "0,032"),
         (1.2e-8, "1,2 × 10^-8"),
         (0.0, "< 10^-300"),
+        (3.6e-311, "< 10^-300"),
     ],
 )
 def test_formatar_p(p: float, texto: str) -> None:
@@ -103,6 +104,7 @@ def test_formatar_p(p: float, texto: str) -> None:
         (1 / 83_000_000, "cerca de 1 em 83 milhões"),
         (1e-6, "cerca de 1 em 1,0 milhão"),
         (1e-20, "menor que 1 em 10^20"),
+        (3.6e-311, "menor que 1 em 10^300"),
     ],
 )
 def test_raridade_texto(p: float, texto: str) -> None:

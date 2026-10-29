@@ -23,3 +23,4 @@ a anterior quando a decisão muda.
 | [015](015-boletim-de-urna-horario-biometria.md) | Boletim de Urna: horário de encerramento e biometria com comparação local | Aceita |
 | [016](016-verificacoes-automaticas.md) | Verificações automáticas dos alarmes | Aceita |
 | [017](017-docker-swarm.md) | Publicação em Docker Swarm, com a base preparada fora do servidor | Aceita |
+| [018](018-analise-por-zona.md) | Análise por zona: a zona como unidade antes da seção | Aceita |

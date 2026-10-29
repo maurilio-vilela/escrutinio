@@ -47,9 +47,12 @@ traz "(SINTETICO)".
 | A6 | Benford 2º dígito | RR, Cantá | Votos do candidato 10 arredondados para múltiplos de 5 | Município reprovado no teste do 2º dígito |
 | A8 | Biometria | RR, zona 7 | 5 seções com 40% dos eleitores liberados sem biometria no 2º turno (normal ~5%); nenhum voto alterado | São as únicas seções fora do padrão. Os encerramentos atrasados por sorteio, sem efeito no voto, não geram diferença detectável |
 | A7 | Repetição nacional | todas as UFs, até 4 seções por zona | 72 seções de 18 zonas com exatamente 128 votos para o candidato 20 no 2º turno (compensado nos nulos) | Único alarme das repetições nacionais; nenhum alarme por zona |
+| A9 | Resultado idêntico | AC, zona 8 | No 2º turno, 8 seções recebem os votos dos dois finalistas de outra seção parecida da mesma zona (diferença de até 6 votos em cada), compensados nos nulos | Só o teste de resultado idêntico da zona aponta; nenhum alarme valor a valor |
 
 ### Efeitos colaterais esperados
 
+- **A6** arredonda votos em Cantá e cria empates: a zona 4 de RR aparece também nos testes de empate e de resultado idêntico da análise por zona.
+- **A1** aparece também como empate da zona 6 de RR (análise por zona).
 - **A1** também aparece no teste do último dígito de Mucajaí (excesso do dígito 4).
 - **A6** arredonda votos para múltiplos de 5 em Cantá. Isso cria picos em valores
   redondos (60, 75, 85, 110) que o módulo de repetições aponta corretamente na

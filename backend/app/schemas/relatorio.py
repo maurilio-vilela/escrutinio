@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-VERSAO_CONTRATO = "1.4"
+VERSAO_CONTRATO = "1.5"
 
 NivelEscopo = Literal["brasil", "uf", "municipio", "zona"]
 
@@ -287,6 +287,66 @@ class VerificacaoAlarme(BaseModel):
     checagens: list[Checagem]
 
 
+class ValorRepetido(BaseModel):
+    votos: list[int] = Field(description="Votos do candidato, ou dos dois finalistas")
+    secoes: int
+
+
+class AchadoZona(BaseModel):
+    turno: int
+    criterio: str = Field(description="'empates de <candidato>' ou 'resultado idêntico'")
+    pares_observados: int
+    pares_esperados: float
+    p_value_texto: str
+    q_value: float
+    raridade: str
+    alarme: bool
+    valores_mais_repetidos: list[ValorRepetido]
+
+
+class ZonaPrioritaria(BaseModel):
+    prioridade: int
+    local: str
+    sg_uf: str
+    nr_zona: int
+    secoes: int
+    com_alarme: bool
+    alarmes_repeticao_por_valor: int
+    secoes_com_alarme_de_variacao: int
+    secoes_com_alarme_de_biometria: int
+    alarmes_esperados_pelo_tamanho: float
+    concentracao_de_alarmes: bool
+    achados: list[AchadoZona]
+
+
+class TesteZonas(BaseModel):
+    criterio: str
+    zonas_testadas: int
+    pares_observados: int
+    pares_esperados: float
+    alarmes: int
+
+
+class TotalZonasIgual(BaseModel):
+    turno: int
+    candidato: str
+    zonas: int
+    pares_de_zonas_com_o_mesmo_total: int
+    pares_esperados: float
+    p_value_texto: str
+
+
+class ZonasRelatorio(BaseModel):
+    """Análise por zona (T36): a zona como unidade, antes da seção."""
+
+    explicacao: str
+    zonas_no_escopo: int
+    zonas_com_alarme: int
+    testes: list[TesteZonas]
+    prioritarias: list[ZonaPrioritaria]
+    totais_iguais_brasil: list[TotalZonasIgual]
+
+
 class RelatorioAnomalias(BaseModel):
     versao_contrato: str = VERSAO_CONTRATO
     gerado_em: datetime
@@ -297,6 +357,7 @@ class RelatorioAnomalias(BaseModel):
     repeticoes: list[AnomaliaRepeticao]
     deltas: list[AnomaliaDelta]
     repeticoes_nacionais: RepeticoesNacionais | None = None
+    zonas: ZonasRelatorio | None = None
     urnas: UrnasRelatorio | None = None
     verificacoes: list[VerificacaoAlarme] | None = None
     integridade: str | None = None

@@ -150,7 +150,7 @@ def test_origem_dos_votos(client: TestClient) -> None:
 
 def test_relatorio_traz_comparativo(client: TestClient) -> None:
     r = client.get("/relatorio").json()
-    assert r["versao_contrato"] == "1.4"
+    assert r["versao_contrato"] == "1.5"
     assert r["comparativo_turnos"]["finalistas"]
 
 

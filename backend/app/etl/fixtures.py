@@ -394,6 +394,44 @@ class GeradorFixtures:
             )
         )
 
+    def _plantar_resultado_copiado(self, aid: str, uf: str, zona: int, pares: int) -> None:
+        """No 2º turno, `pares` seções da zona recebem exatamente os votos dos
+        dois finalistas de outra seção parecida (até 6 votos de diferença em
+        cada um), compensando nos nulos. Cada valor aparece só duas vezes: o
+        teste valor a valor não vê, o teste por zona sim."""
+        a, b = FINALISTAS
+        livres = [s for s in self.secoes if s.uf == uf and s.zona == zona and 2 in s.votos]
+        usadas: set[int] = set()
+        copias: list[tuple[Secao, Secao]] = []
+        for i, origem in enumerate(livres):
+            if len(copias) >= pares or i in usadas:
+                continue
+            vo = origem.votos[2]
+            for j in range(i + 1, len(livres)):
+                if j in usadas:
+                    continue
+                vd = livres[j].votos[2]
+                da, db = vo[a] - vd[a], vo[b] - vd[b]
+                if 1 <= abs(da) <= 6 and 1 <= abs(db) <= 6 and vd[NR_VOTAVEL_NULO] - da - db >= 0:
+                    usadas.update((i, j))
+                    copias.append((origem, livres[j]))
+                    break
+        for origem, destino in copias:
+            vo, vd = origem.votos[2], destino.votos[2]
+            vd[NR_VOTAVEL_NULO] -= (vo[a] - vd[a]) + (vo[b] - vd[b])
+            vd[a], vd[b] = vo[a], vo[b]
+        self.anomalias.append(
+            AnomaliaPlantada(
+                aid,
+                "resultado_identico",
+                f"{len(copias)} seções da zona {zona} ({uf}) com os votos dos dois finalistas "
+                "copiados de outra seção da mesma zona no 2º turno.",
+                2,
+                [_chave(s) for par in copias for s in par],
+                {"sg_uf": uf, "nr_zona": zona, "pares": len(copias)},
+            )
+        )
+
     def _plantar_anomalias(self) -> None:
         self._plantar_repeticao("A1", "RR", "MUCAJAÍ", 6, 20, 114, 15, 10)
         self._plantar_repeticao("A2", "AC", "RIO BRANCO", 9, 30, 45, 8, 20)
@@ -403,6 +441,7 @@ class GeradorFixtures:
         self._plantar_benford("A6", "RR", "CANTÁ", 10)
         self._plantar_repeticao_nacional("A7", 20, NR_VOTAVEL_NULO, por_zona=4, n_max=72)
         self._plantar_biometria("A8", "RR", 7, 5, 0.40)
+        self._plantar_resultado_copiado("A9", "AC", 8, 8)
 
     # ------------------------------------------------------------------ saída
     def gerar(self) -> None:

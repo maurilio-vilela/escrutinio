@@ -108,5 +108,5 @@ def test_api_e_laudo(client: TestClient) -> None:
         for c in ("cd_municipio", "nr_zona", "nr_secao"):
             assert i[c] is None or type(i[c]) is int, (c, i[c])
     rel = client.get("/relatorio").json()
-    assert rel["versao_contrato"] == "1.4"
+    assert rel["versao_contrato"] == "1.5"
     assert rel["verificacoes"] and "SHA-512" in rel["integridade"]

@@ -23,7 +23,7 @@ function hrefSecao(
 }
 
 export default async function VisaoGeral() {
-  const [meta, dig, rep, del, ufs, agreg, metricas] = await Promise.all([
+  const [meta, dig, rep, del, ufs, agreg, metricas, zonas] = await Promise.all([
     tentar(api.meta()),
     tentar(api.benford({ apenas_anomalias: true, limite: 500 })),
     tentar(api.repeticoes({ limite: 500 })),
@@ -31,6 +31,7 @@ export default async function VisaoGeral() {
     tentar(api.mapaUfs()),
     tentar(api.agregacoes({ limite: 1 })),
     tentar(api.metricas()),
+    tentar(api.zonasResumo()),
   ]);
 
   if (!meta.ok) return <Erro mensagem={meta.erro} />;
@@ -93,6 +94,17 @@ export default async function VisaoGeral() {
 
   const cartoes = [
     {
+      href: "/zonas",
+      titulo: "Zonas",
+      valor:
+        zonas.ok && zonas.dados.contagens
+          ? zonas.dados.contagens.zonas_com_alarme
+          : 0,
+      unidade: "com alarme",
+      texto:
+        "Ponto de partida: zonas com empates, resultados idênticos, repetições ou alarmes concentrados.",
+    },
+    {
       href: "/benford",
       titulo: "Último dígito",
       valor: dig.dados.total,
@@ -154,7 +166,7 @@ export default async function VisaoGeral() {
         <ReguaRaridade faixas={faixas} />
       </Painel>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {cartoes.map((c) => (
           <Link
             key={c.href}

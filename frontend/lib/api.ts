@@ -34,6 +34,10 @@ import type {
   VerificacaoAlarme,
   VariacaoFinalistas,
   VotosRegiao,
+  ZonaItem,
+  ZonasResumo,
+  FichaZona,
+  GrupoTotalZonas,
 } from "./tipos";
 
 export const API_URL =
@@ -171,6 +175,11 @@ export const api = {
   laudo: (id: string) => apiGet<Laudo>(`laudos/${encodeURIComponent(id)}`),
   votosRegioes: (uf?: string) => apiGet<VotosRegiao[]>("votos/regioes", { uf }),
   urnasResumo: () => apiGet<UrnasResumo>("urnas/resumo"),
+  zonasResumo: () => apiGet<ZonasResumo>("zonas/resumo"),
+  zonas: (p: Params) => apiGet<Pagina<ZonaItem>>("zonas", p),
+  zona: (uf: string, zona: number) => apiGet<FichaZona>(`zonas/${uf}/${zona}`),
+  zonasTotaisGrupos: (p: Params) =>
+    apiGet<Pagina<GrupoTotalZonas>>("zonas/totais/grupos", p),
   verificacoes: (p: Params) =>
     apiGet<Pagina<VerificacaoAlarme>>("verificacoes", p),
   verificacoesResumo: () =>
