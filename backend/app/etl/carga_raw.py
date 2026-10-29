@@ -282,4 +282,14 @@ def carregar_raw(
     else:
         con.execute("DROP TABLE IF EXISTS raw_candidatura")
         log.warning("%s não encontrado: partidos aparecerão só pelo número", zip_cand.name)
+
+    # Boletim de Urna (opcional, T33): horários, biometria e seções agregadas.
+    from app.etl.bu import carregar_bu
+
+    pasta_bu = origem_dir / "buweb"
+    if pasta_bu.is_dir() and any(pasta_bu.glob("bweb_*.zip")):
+        n = sum(carregar_bu(con, pasta_bu).values())
+        log.info("raw_bu_secao: %s seções de Presidente (dois turnos)", f"{n:,}")
+    else:
+        con.execute("DROP TABLE IF EXISTS raw_bu_secao")
     return resultados

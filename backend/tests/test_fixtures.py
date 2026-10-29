@@ -70,6 +70,7 @@ def test_anomalias_plantadas_estao_nos_dados() -> None:
         "agregacao_benigna",
         "benford_2bl",
         "repeticao_nacional",
+        "biometria",
     }
     idx = {(s.uf, s.cd_municipio, s.zona, s.secao): s for s in g.secoes}
     for a in g.anomalias:

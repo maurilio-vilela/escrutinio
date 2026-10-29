@@ -496,8 +496,14 @@ def escrever_relatorio(rec: Reconciliacao, destino: Path, fonte: str) -> Path:
 
 
 def construir_modelo(con: duckdb.DuckDBPyConnection) -> Reconciliacao:
+    from app.etl.modelagem_bu import conciliar_bu, construir_bu
+
     log.info("Construindo camada core")
     _sql_core(con)
     log.info("Construindo camada mart")
     _sql_mart(con)
-    return reconciliar(con)
+    log.info("Construindo camada do Boletim de Urna")
+    construir_bu(con)
+    rec = reconciliar(con)
+    rec.metricas.update(conciliar_bu(con))
+    return rec

@@ -11,6 +11,7 @@ const ITENS = [
   { href: "/repeticoes", rotulo: "Repetições" },
   { href: "/deltas", rotulo: "Variações entre turnos" },
   { href: "/comparativo", rotulo: "Comparativo entre turnos" },
+  { href: "/urnas", rotulo: "Horário e biometria" },
   { href: "/mapa", rotulo: "Mapa" },
   { href: "/laudos", rotulo: "Laudos" },
 ];

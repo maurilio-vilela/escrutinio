@@ -232,6 +232,22 @@ Descritivo, sem alarmes.
   - Fontes líquidas: um eleitor que votou em branco no 1º turno e se absteve
     no 2º não aparece como movimento.
 
+## Horário de encerramento e biometria (T33, ADR-015)
+
+Dados do Boletim de Urna, com a hora local convertida ao horário oficial pelo
+fuso de cada município. O fuso é deduzido da abertura das urnas, às 8h de
+Brasília.
+
+- **Encerramento tardio** (depois das 17h15 no 2º turno): cada seção tardia é
+  comparada com as que fecharam no horário na mesma zona. A comparação se
+  separa em "diferença já no 1º turno" e "mudança do 1º para o 2º turno", com
+  erro agrupado. A comparação simples com o país aparece só como referência,
+  porque mistura geografia.
+- **Biometria:** totais por turno e UF; seções fora do padrão por z robusto
+  contra a zona, com nulo empírico t e FDR de 5%; associação com o voto
+  dentro da zona (efeitos fixos de zona, erro agrupado).
+- **Seções extremas e agregação oficial:** descritivas.
+
 ## Nível de significância unificado
 
 Os quatro módulos com alarmes usam taxa de falsas descobertas de 5%

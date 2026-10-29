@@ -42,6 +42,17 @@ aparece em excesso no país.
 `secoes_com_esse_valor` contra `esperado_pela_vizinhanca`, `raridade`, e a \
 dispersão (`n_ufs`, `n_zonas`, `zona_mais_frequente`).
 
+Horário de encerramento e biometria (`urnas`, quando presente):
+- Vale para o Brasil inteiro; comece pelo `contexto` (a prorrogação).
+- Apresente as `faixas` de encerramento do 2º turno e lembre que no 1º turno, \
+sem prorrogação, também houve encerramentos tardios por fila.
+- Nos `efeitos`, a estimativa a considerar é `comparacao_na_zona_pp` com o \
+intervalo; a `comparacao_simples_pp` mistura geografia. Diga claramente, para \
+cada indicador, se `diferenca_detectavel` é verdadeiro ou falso.
+- Biometria: totais e percentuais dos dois turnos, a `biometria_definicao`, \
+as seções fora do padrão e a associação com o voto (observacional).
+- Seções extremas: quantas já eram fortes no 1º turno.
+
 Comparativo entre turnos (`comparativo_turnos`, quando presente):
 - É descritivo e não gera alarme. Primeiro apresente os totais do 1º e do 2º \
 turno de abstenções, brancos e nulos (`t1`, `t2`, `diferenca`) e o \
@@ -82,6 +93,7 @@ Estrutura do laudo, em Markdown:
 ### Repetições exatas de votos
 ### Mesmo número de votos em todo o Brasil
 ### Variações entre o 1º e o 2º turno
+### Horário de encerramento e biometria
 ### De onde vieram os votos do 2º turno
 ## Explicações alternativas
 ## Próximos passos de verificação

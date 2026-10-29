@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-VERSAO_CONTRATO = "1.2"
+VERSAO_CONTRATO = "1.3"
 
 NivelEscopo = Literal["brasil", "uf", "municipio", "zona"]
 
@@ -221,6 +221,57 @@ class ComparativoTurnos(BaseModel):
     ressalvas: list[str]
 
 
+class FaixaUrna(BaseModel):
+    turno: int
+    faixa_encerramento: str
+    secoes: int
+    comparecimento: int
+    pct_por_finalista: dict[str, float] = Field(description="% dos válidos, por sigla")
+
+
+class EfeitoUrna(BaseModel):
+    indicador: str
+    componente: Literal["diferenca_ja_no_1o_turno", "mudanca_do_1o_para_o_2o_turno"]
+    comparacao_simples_pp: float
+    comparacao_na_zona_pp: float | None
+    ic95_inferior_pp: float | None
+    ic95_superior_pp: float | None
+    p_value_texto: str
+    diferenca_detectavel: bool
+
+
+class AssociacaoBiometria(BaseModel):
+    finalista: str
+    componente: Literal["nivel_no_2o_turno", "mudanca_do_1o_para_o_2o_turno"]
+    pp_de_fatia_por_10pp_de_taxa: float | None
+    ic95_inferior: float | None
+    ic95_superior: float | None
+    p_value_texto: str
+    correlacao_simples: float | None
+
+
+class UrnasRelatorio(BaseModel):
+    """Boletim de Urna: horário de encerramento, biometria, seções extremas e
+    agregação oficial. Vale para o Brasil inteiro, qualquer que seja o escopo."""
+
+    abrangencia: str = "Brasil (seções do exterior fora da análise de horário)"
+    contexto: str
+    criterio_tardia: str
+    secoes_tardias_2o_turno: int
+    faixas: list[FaixaUrna]
+    efeitos: list[EfeitoUrna]
+    biometria_total_1o_turno: int
+    biometria_pct_1o_turno: float
+    biometria_total_2o_turno: int
+    biometria_pct_2o_turno: float
+    biometria_definicao: str
+    biometria_secoes_fora_do_padrao: int
+    biometria_associacao: list[AssociacaoBiometria]
+    extremos: list[dict[str, Any]]
+    secoes_agregadas_2o_turno: int
+    ressalvas: list[str]
+
+
 class RelatorioAnomalias(BaseModel):
     versao_contrato: str = VERSAO_CONTRATO
     gerado_em: datetime
@@ -231,6 +282,7 @@ class RelatorioAnomalias(BaseModel):
     repeticoes: list[AnomaliaRepeticao]
     deltas: list[AnomaliaDelta]
     repeticoes_nacionais: RepeticoesNacionais | None = None
+    urnas: UrnasRelatorio | None = None
     comparativo_turnos: ComparativoTurnos | None = None
     ressalvas: list[str]
     metodologia: dict[str, str]

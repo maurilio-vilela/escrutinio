@@ -34,6 +34,9 @@ etl-fixtures: fixtures ## ETL sobre os dados sintéticos (banco em data/fixtures
 download: ## Baixa os arquivos do TSE (Presidente) para data/raw/2026, com cache
 	cd backend && $(UV) run python scripts/download_tse.py
 
+download-bu: ## Baixa o Boletim de Urna (~5 GB; horários e biometria), conferindo o SHA-512
+	cd backend && $(UV) run python scripts/download_tse.py --bu
+
 dados: download etl stats ## Baixa (se preciso), processa e analisa os dados reais
 
 etl: ## ETL sobre os dados reais do TSE em data/raw/2026 (banco em data/eleicoes2026.duckdb)

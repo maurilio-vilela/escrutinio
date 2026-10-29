@@ -15,6 +15,7 @@ Bancos:
 | `raw_votacao_secao` | turno × seção × votável (só votos > 0) | `votacao_secao_2026_BR.csv`, `CD_CARGO = 1` |
 | `raw_detalhe_votacao_secao` | turno × seção | `detalhe_votacao_secao_2026_BR.csv`, `CD_CARGO = 1` |
 | `raw_candidatura` | candidatura a Presidente | `consulta_cand_2026_BR.csv` (opcional, T26): partido, nome de urna, coligação |
+| `raw_bu_secao` | turno × seção (Presidente) | Boletim de Urna (opcional, T33): abertura, encerramento, biometria não habilitada, seções agregadas, emissão |
 | `meta_carga` | arquivo carregado | fonte (`tse`/`sintetico`), SHA-256, contagens, horário |
 
 ## Camada core (T07)
@@ -46,6 +47,8 @@ Tolerância de aptos: `max(10, 5% dos aptos)`, calibrada nos dados reais
 | `mart_secao_cruzada` | seção | métricas do 1º e do 2º turno lado a lado (`*_t1`, `*_t2`) e `delta_*` |
 | `mart_finalistas_secao` | seção × finalista | votos e share de válidos nos dois turnos, `delta_share` |
 | `mart_votos_wide` | turno × seção | uma coluna `v_<número>` por votável |
+| `fact_bu_secao` | turno × seção | horário oficial de abertura e de encerramento, minutos após as 17h, faixa, taxa de biometria, agregadas, conferência com a base |
+| `dim_fuso_municipio` | turno × município | fuso deduzido da abertura das urnas |
 | `mart_votos_municipio` | turno × município × votável | votos, válidos e comparecimento do município (mapa de votos) |
 | `mart_comparativo_secao` | seção (todas) | `*_t1`, `*_t2`, `delta_*` de aptos, comparecimento, abstenções, válidos, brancos, nulos; `votos_<nr>_t1/_t2` e `delta_<nr>` de cada candidato; balanço `ganho_finalistas`, `fonte_*`, `residuo_balanco` |
 
@@ -64,6 +67,9 @@ Tolerância de aptos: `max(10, 5% dos aptos)`, calibrada nos dados reais
 | `res_repeticoes` | clusters de valores repetidos por zona (p < 0,05 ou anômalos) |
 | `res_deltas` | deltas com \|z\| ≥ 3, anômalos e saltos a partir de zero |
 | `res_repeticoes_nacionais` | histograma nacional por (turno, candidato, valor), com esperado, p, q, alarme e dispersão (UFs, municípios, zonas) |
+| `res_urnas_faixas`, `res_urnas_efeito` | faixas de encerramento; efeito do encerramento tardio (simples e na zona) |
+| `res_biometria_resumo`, `res_biometria_secoes`, `res_biometria_associacao` | biometria: totais, seções fora do padrão, associação com o voto |
+| `res_extremos`, `res_agregacao_oficial` | seções extremas; agregação segundo o BU |
 | `res_deltas_nulo` | parâmetros da t de Student do nulo empírico por métrica |
 | `res_agregacoes` | seções de provável agregação (fora dos deltas) |
 | `res_execucoes` | histórico de execuções: parâmetros, hashes, tempos, contagens |
