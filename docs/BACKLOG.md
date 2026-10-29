@@ -1,6 +1,6 @@
 # Backlog de Execução
 
-**Status:** aprovado em 2026-10-28 · em execução
+**Status:** concluído em 2026-10-28 · versão 1.0.0
 
 ## Progresso
 
@@ -30,7 +30,7 @@
 | T22 | ✅ concluída | [entregas/T22.md](entregas/T22.md) |
 | T23 | ✅ concluída | [entregas/T23.md](entregas/T23.md) |
 | T25 | ✅ concluída | [entregas/T25.md](entregas/T25.md) |
-| T24 | ⏭️ próxima | — |
+| T24 | ✅ concluída | [entregas/T24.md](entregas/T24.md) |
 Convenção: cada tarefa indica a **persona** que assume o controle, o
 entregável e o **critério de aceite** que o Tech Lead valida antes de
 liberar a próxima. Uma tarefa por iteração.

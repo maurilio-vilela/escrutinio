@@ -1,10 +1,27 @@
 # Arquitetura — Auditoria Estatística das Eleições Presidenciais 2026
 
-**Status:** aprovada v0.1 (2026-10-28)
+**Status:** implementada, versão 1.0.0 (2026-10-28). Este documento é a
+arquitetura aprovada no início; as mudanças feitas durante a execução estão
+resumidas na seção 0 e detalhadas nas ADRs 006 a 011.
 **Data:** 2026-10-28
 **Tech Lead / Arquiteto:** Agente Principal
 
 ---
+
+## 0. O que mudou durante a execução
+
+| Tema | Plano v0.1 | Implementado | Registro |
+|---|---|---|---|
+| Front-end | Next.js 15 | Next.js 16 (vulnerabilidades do 15) | ADR-006 |
+| Arquivos do TSE | Um por UF | Presidente vem em arquivo nacional `_BR` | T04 |
+| Reconciliação | Agregação = seção ausente | Em 2026 aparece como seção não instalada; tolerância de aptos calibrada | T06, T07 |
+| Benford | MAD como critério de alarme | Benford informativo; último dígito com expectativa suave gera alarme | ADR-009 |
+| Repetições | Hipergeométrica nacional | Beta-binomial da zona **e** vizinhança de valores; nacional como contexto | ADR-008 |
+| Deltas | p da normal | Nulo empírico t (amostra sistemática) | ADR-010 |
+| Significância | 1% | Taxa de falsas descobertas de 5% em todos os módulos | ADR-010 |
+| LLM | Sonnet, temperatura 0 | Opus 5.5, sem temperatura (rejeitada pela API), esforço configurável | ADR-011 |
+| Laudos | Tabela no DuckDB | SQLite separado (a API só lê o DuckDB) | T17 |
+| Mapa | Leaflet | SVG com d3-geo projetado no servidor, malhas do IBGE | T20 |
 
 ## 1. Propósito
 

@@ -2,7 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [Não lançado]
+## [1.0.0] - 2026-10-28
+
+Primeira versão completa: ETL, motor estatístico, API, laudo LLM e dashboard,
+validados com dados sintéticos (gabarito) e com a base real do TSE de 2026.
 
 ### Corrigido
 - Nulo empírico dos deltas dependia da ordem das linhas (resultado não

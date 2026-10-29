@@ -1,6 +1,6 @@
 # Metodologia estatística
 
-**Versão:** 1.4 (T25, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
+**Versão:** 2.0 (T24, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
 
 Este documento descreve o que o motor estatístico calcula, por que, e quais
 são os limites de cada teste. Ele é a referência para interpretar a API, o
@@ -194,6 +194,39 @@ distinguidas do acaso após a correção para dezenas de milhares de testes.
 Os três módulos usam taxa de falsas descobertas de 5% (`BENFORD_ALFA`,
 `REPETICOES_ALFA`, `DELTAS_ALFA`). Em média, até 5% dos alarmes de cada módulo
 podem ser falsos positivos.
+
+## Limites
+
+- **Controle de falsas descobertas, não de erros.** Cada módulo controla a
+  taxa de falsas descobertas em 5%: em média, até 1 em cada 20 alarmes pode ser
+  acaso. Um alarme isolado é um ponto de verificação, não um achado.
+- **Sensibilidade.** Manipulações discretas não são detectadas: 10 seções com um
+  valor que já ocorre ~5 vezes por acaso numa zona de 650 seções, ou quedas de
+  abstenção de 7 a 18 pontos numa zona com desvio típico de 4 pontos, ficam
+  abaixo do limiar depois da correção para centenas de milhares de testes.
+- **Modelos locais.** Todos os testes comparam a seção com seu entorno (zona,
+  município, UF). Um padrão que afete uma zona inteira de forma homogênea não é
+  visível como anomalia dentro dela.
+- **Benford.** Os testes do 1º e do 2º dígito são exibidos, mas não geram
+  alarme (ADR-009): votos por seção não satisfazem as premissas da lei.
+- **Agregações.** Seções não instaladas, ausentes em um turno ou hospedeiras de
+  agregação ficam fora dos deltas. Uma irregularidade que se pareça com
+  agregação não seria apontada.
+- **Dados.** O sistema confia nos arquivos publicados pelo TSE. Ele confere a
+  consistência interna (soma de votos igual ao comparecimento, presença nos dois
+  turnos), mas não confere boletins impressos.
+- **Laudo.** O texto é gerado por um modelo de linguagem. O validador confere
+  números e linguagem conclusiva, mas não a interpretação. Leia o laudo junto
+  com o relatório de origem, que fica anexado a ele.
+
+## Resultado de referência (base real de 2026)
+
+| Módulo | Testes | Alarmes |
+|---|---:|---:|
+| Último dígito | 3.602 grupos adequados | 3 |
+| Repetições | 509.506 | 12 |
+| Variações entre turnos | cerca de 2 milhões | 135 em 111 seções, mais 1 salto a partir de zero |
+| Agregações (fora dos alarmes) | — | 41 seções não instaladas |
 
 ## Explicações benignas a considerar sempre
 
