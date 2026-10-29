@@ -52,3 +52,16 @@ Tolerância de aptos: `max(10, 5% dos aptos)`, calibrada nos dados reais
 |---|---|
 | `rel_reconciliacao` | métricas de consistência (presença, duplicidade, soma de votos × comparecimento etc.) |
 | `data/reports/reconciliacao_<fonte>.md` e `.json` | o mesmo, legível e em JSON |
+
+## Camada de resultados (T09–T12)
+
+| Tabela | Conteúdo |
+|---|---|
+| `res_benford` | testes de dígitos por (turno, candidato, município/UF, teste) |
+| `res_repeticoes` | clusters de valores repetidos por zona (p < 0,05 ou anômalos) |
+| `res_deltas` | deltas com \|z\| ≥ 3, anômalos e saltos a partir de zero |
+| `res_deltas_nulo` | parâmetros da t de Student do nulo empírico por métrica |
+| `res_agregacoes` | seções de provável agregação (fora dos deltas) |
+| `res_execucoes` | histórico de execuções: parâmetros, hashes, tempos, contagens |
+
+As tabelas `res_*` (exceto `res_execucoes`) refletem sempre a última execução.

@@ -9,6 +9,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T12: runner do motor estatístico, histórico `res_execucoes`, contrato
+  `RelatorioAnomalias` por escopo e `make stats`.
 - T11: deltas entre turnos com grupo de referência local, z robusto, nulo
   empírico t, regras de salto a partir de zero e lista de agregações.
 - T10: repetições exatas por zona com dois modelos locais (beta-binomial e
