@@ -197,3 +197,66 @@ def baixar_ano(
     finally:
         if proprio:
             client.close()
+
+
+# --------------------------------------------------------------- Boletim de Urna
+PORTAL_CKAN = "https://dadosabertos.tse.jus.br/api/3/action/package_search"
+
+
+def arquivos_bu(ano: int, client: httpx.Client) -> list[tuple[str, str, str | None]]:
+    """(nome, url do zip, url do .sha512) do Boletim de Urna por UF e turno,
+    listados pelo portal de dados abertos (os nomes trazem data e hora de
+    geração, então não dá para montá-los de antemão)."""
+    r = client.get(PORTAL_CKAN, params={"fq": f"name:resultados-{ano}-boletim-de-urna"})
+    r.raise_for_status()
+    pacotes = r.json()["result"]["results"]
+    if not pacotes:
+        raise ErroDownload(f"O portal do TSE não lista o Boletim de Urna de {ano}.")
+    urls = [str(x["url"]) for x in pacotes[0]["resources"]]
+    hashes = {u.removesuffix(".sha512") for u in urls if u.endswith(".sha512")}
+    return [
+        (u.rsplit("/", 1)[-1], u, f"{u}.sha512" if u in hashes else None)
+        for u in urls
+        if u.endswith(".zip")
+    ]
+
+
+def _conferir_sha512(client: httpx.Client, url_hash: str, arquivo: Path) -> None:
+    import hashlib
+
+    r = client.get(url_hash, follow_redirects=True)
+    r.raise_for_status()
+    esperado = r.text.split()[0].strip().lower()
+    h = hashlib.sha512()
+    with arquivo.open("rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    if h.hexdigest() != esperado:
+        raise ErroDownload(f"{arquivo.name}: SHA-512 não confere com o publicado pelo TSE")
+
+
+def baixar_bu(
+    ano: int, destino: Path, client: httpx.Client | None = None, forcar: bool = False
+) -> list[ArquivoBaixado]:
+    """Baixa o Boletim de Urna (BU na Web) de todas as UFs e turnos para
+    `destino`, conferindo cada zip contra o SHA-512 publicado pelo TSE."""
+    destino.mkdir(parents=True, exist_ok=True)
+    manifesto = _ler_manifesto(destino)
+    proprio = client is None
+    client = client or httpx.Client(timeout=httpx.Timeout(60.0, read=600.0))
+    try:
+        resultado = []
+        for nome, url, url_hash in arquivos_bu(ano, client):
+            item = baixar_arquivo(client, url, destino / nome, manifesto, forcar=forcar)
+            if url_hash and not item.reaproveitado:
+                _conferir_sha512(client, url_hash, destino / nome)
+            dados = asdict(item)
+            dados.pop("reaproveitado")
+            manifesto[nome] = dados
+            _gravar_manifesto(destino, manifesto)
+            resultado.append(item)
+            log.info("%s: %s bytes", nome, f"{item.tamanho:,}")
+        return resultado
+    finally:
+        if proprio:
+            client.close()

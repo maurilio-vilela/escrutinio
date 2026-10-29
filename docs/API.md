@@ -40,6 +40,8 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 | `GET /repeticoes-nacionais` | Valores de votos testados no Brasil (alarmes primeiro) | `turno`, `candidato`, `apenas_anomalias` |
 | `GET /repeticoes-nacionais/histograma` | Histograma nacional completo de um candidato num turno, com esperado e teste | `turno`, `candidato` |
 | `GET /repeticoes-nacionais/secoes` | Seções com exatamente `valor` votos para o candidato | `turno`, `candidato`, `valor`, `uf` |
+| `GET /urnas/resumo` | Horário de encerramento, efeito das seções tardias, biometria, seções extremas e agregação oficial | — |
+| `GET /urnas/biometria/secoes` | Seções com liberação sem biometria fora do padrão | `uf` |
 | `GET /relatorio` | Contrato `RelatorioAnomalias` do escopo | `nivel`, `uf`, `municipio`, `zona`, `top` |
 
 ## Processamento

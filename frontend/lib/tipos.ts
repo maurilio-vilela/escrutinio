@@ -535,3 +535,109 @@ export interface VariacaoFinalistas {
   finalistas: ResumoFinalista[];
   regioes: RegiaoVariacao[];
 }
+
+// ------------------------------------------------------ Boletim de Urna (T33)
+export interface FaixaEncerramento {
+  nr_turno: number;
+  abrangencia: "BR" | "ZZ";
+  faixa_encerramento: string;
+  ordem: number;
+  n_secoes: number;
+  aptos: number;
+  comparecimento: number;
+  validos: number;
+  [votosOuShare: string]: number | string;
+}
+
+export interface EfeitoEncerramento {
+  metrica: string;
+  componente: "nivel_1t" | "mudanca_1t_2t";
+  ingenuo: number | null;
+  estimativa: number | null;
+  ic_inf: number | null;
+  ic_sup: number | null;
+  p_value: number | null;
+  n_tardias: number;
+  n_grupos: number;
+  n_secoes_tardias_total: number;
+  tardia_min: number;
+}
+
+export interface BiometriaResumo {
+  nr_turno: number;
+  sg_uf: string | null;
+  n_secoes: number;
+  biom_sem_hab: number;
+  comparecimento: number;
+  taxa: number | null;
+}
+
+export interface BiometriaAssociacao {
+  nr_votavel: number;
+  componente: "nivel_2t" | "mudanca_1t_2t";
+  pp_por_10pp: number | null;
+  ic_inf: number | null;
+  ic_sup: number | null;
+  p_value: number | null;
+  pearson: number | null;
+  spearman: number | null;
+  n_secoes: number;
+  n_zonas: number;
+}
+
+export interface Extremos {
+  nr_votavel: number;
+  nm_votavel: string;
+  sg_partido: string | null;
+  sg_uf: string | null;
+  secoes_90: number;
+  secoes_100: number;
+  ja_fortes_1t: number;
+  saltaram: number;
+  secoes: number;
+}
+
+export interface UrnasResumo {
+  disponivel: boolean;
+  finalistas?: {
+    nr_votavel: number;
+    nome: string;
+    sg_partido: string | null;
+  }[];
+  faixas?: FaixaEncerramento[];
+  efeito?: EfeitoEncerramento[];
+  alarmes_variacao_tardias?: {
+    tardia: boolean;
+    secoes: number;
+    secoes_com_alarme_de_variacao: number;
+  }[];
+  fuso?: { fuso_h: number; municipios: number }[];
+  biometria_resumo?: BiometriaResumo[];
+  biometria_associacao?: BiometriaAssociacao[];
+  biometria_n_anomalias?: number;
+  extremos?: Extremos[];
+  agregacao?: {
+    agregadas_1t: number;
+    agregadas_2t: number;
+    agregadas_ausentes_da_base: number;
+    agregadas_com_situacao_especial: number;
+    agregadas_vistas_como_normais: number;
+  };
+}
+
+export interface BiometriaSecao {
+  sg_uf: string;
+  cd_municipio: number;
+  nm_municipio: string | null;
+  nr_zona: number;
+  nr_secao: number;
+  qt_biom_sem_hab: number;
+  qt_comparecimento_bu: number;
+  taxa: number;
+  taxa_t1: number | null;
+  grupo: string;
+  mediana_grupo: number;
+  z: number;
+  p_value: number;
+  q_value: number;
+}

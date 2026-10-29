@@ -45,6 +45,7 @@ traz "(SINTETICO)".
 | A4 | Salto a partir de zero | RR, Rorainópolis | 2 seções com 0 votos no 1º turno e votação normal no 2º, mesmos aptos | Classificadas como `salto_zero` |
 | A5 | Agregação (benigna) | RR, Boa Vista, zona 1 | 4 pares: a seção agregada some no 2º turno e a hospedeira soma aptos e votos | Classificadas como `provavel_agregacao`, **não** como anomalia |
 | A6 | Benford 2º dígito | RR, Cantá | Votos do candidato 10 arredondados para múltiplos de 5 | Município reprovado no teste do 2º dígito |
+| A8 | Biometria | RR, zona 7 | 5 seções com 40% dos eleitores liberados sem biometria no 2º turno (normal ~5%); nenhum voto alterado | São as únicas seções fora do padrão. Os encerramentos atrasados por sorteio, sem efeito no voto, não geram diferença detectável |
 | A7 | Repetição nacional | todas as UFs, até 4 seções por zona | 72 seções de 18 zonas com exatamente 128 votos para o candidato 20 no 2º turno (compensado nos nulos) | Único alarme das repetições nacionais; nenhum alarme por zona |
 
 ### Efeitos colaterais esperados

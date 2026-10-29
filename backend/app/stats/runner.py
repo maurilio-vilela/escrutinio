@@ -35,6 +35,7 @@ from app.stats.repeticoes_nacionais import (
     calcular_repeticoes_nacionais,
 )
 from app.stats.transferencia import comparar_turnos
+from app.stats.urnas import ParametrosUrnas, calcular_urnas, montar_urnas
 
 log = logging.getLogger(__name__)
 
@@ -134,6 +135,10 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
     t = time.perf_counter()
     calcular_deltas(con, p_del, exec_id)
     tempos["deltas"] = time.perf_counter() - t
+    t = time.perf_counter()
+    p_urn = ParametrosUrnas(alfa=s.deltas_alfa)
+    cont_urnas = calcular_urnas(con, p_urn, exec_id)
+    tempos["urnas"] = time.perf_counter() - t
     fim = datetime.now(UTC).replace(tzinfo=None)
 
     parametros = {
@@ -141,6 +146,7 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
         "benford_alfa": s.benford_alfa,
         "repeticoes": asdict(p_rep),
         "repeticoes_nacionais": asdict(p_rn),
+        "urnas": asdict(p_urn),
         "deltas": asdict(p_del),
     }
     hashes = dict(con.execute("SELECT membro_csv, sha256_zip FROM meta_carga").fetchall())
@@ -152,6 +158,7 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
         ),
         "deltas": _um(con, "SELECT count(*) FROM res_deltas WHERE anomalia"),
     }
+    contagens.update(cont_urnas)
     con.execute(
         """CREATE TABLE IF NOT EXISTS res_execucoes (
             id VARCHAR PRIMARY KEY, fonte VARCHAR, ano SMALLINT, iniciada_em TIMESTAMP,
@@ -495,6 +502,7 @@ def montar_relatorio(
         repeticoes=repeticoes,
         deltas=deltas,
         repeticoes_nacionais=nacionais,
+        urnas=montar_urnas(con),
         comparativo_turnos=comparativo,
         ressalvas=ressalvas,
         metodologia=METODOLOGIA_RESUMO,

@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.6.0] - 2026-10-29
+
+### Adicionado
+- Boletim de Urna (opcional, `make download-bu`, SHA-512 conferido): horário
+  oficial de abertura e de encerramento, liberação sem biometria e seções
+  agregadas (T33).
+- Página "Horário e biometria" e rotas `/urnas/*`:
+  - efeito do encerramento tardio com comparação na zona e controle pelo 1º
+    turno;
+  - biometria por turno e UF, seções fora do padrão e associação com o voto;
+  - seções extremas e agregação oficial (ADR-015).
+- Contrato do relatório 1.3 com a seção `urnas`; o laudo ganhou a subseção
+  correspondente.
+- Caso A8 (biometria) nas fixtures.
+
 ## [1.5.0] - 2026-10-29
 
 ### Adicionado

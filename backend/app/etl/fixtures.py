@@ -377,6 +377,23 @@ class GeradorFixtures:
             )
         )
 
+    def _plantar_biometria(self, aid: str, uf: str, zona: int, n: int, taxa: float) -> None:
+        """No 2º turno, `n` seções da zona com `taxa` dos eleitores liberados
+        sem biometria (o normal é ~5%). Não altera votos."""
+        alvo = [s for s in self.secoes if s.uf == uf and s.zona == zona and 2 in s.votos][:n]
+        self.biometria_plantada = {(s.uf, s.cd_municipio, s.zona, s.secao): taxa for s in alvo}
+        self.anomalias.append(
+            AnomaliaPlantada(
+                aid,
+                "biometria",
+                f"{len(alvo)} seções da zona {zona} ({uf}) com {taxa:.0%} dos eleitores "
+                "liberados sem biometria no 2º turno (normal: ~5%).",
+                2,
+                [_chave(s) for s in alvo],
+                {"sg_uf": uf, "nr_zona": zona, "taxa": taxa},
+            )
+        )
+
     def _plantar_anomalias(self) -> None:
         self._plantar_repeticao("A1", "RR", "MUCAJAÍ", 6, 20, 114, 15, 10)
         self._plantar_repeticao("A2", "AC", "RIO BRANCO", 9, 30, 45, 8, 20)
@@ -385,6 +402,7 @@ class GeradorFixtures:
         self._plantar_agregacao("A5", "RR", "BOA VISTA", 1, 4)
         self._plantar_benford("A6", "RR", "CANTÁ", 10)
         self._plantar_repeticao_nacional("A7", 20, NR_VOTAVEL_NULO, por_zona=4, n_max=72)
+        self._plantar_biometria("A8", "RR", 7, 5, 0.40)
 
     # ------------------------------------------------------------------ saída
     def gerar(self) -> None:
@@ -497,6 +515,72 @@ class GeradorFixtures:
                 )
         return linhas
 
+    def linhas_bu(self, turno: int) -> list[dict[str, Any]]:
+        """Boletim de Urna sintético (só Presidente). Hora local: a urna abre às
+        8h de Brasília; RR fica 1h atrás e AC, 2h. Encerramento perto das 17h,
+        com uma parte das seções atrasada por fila, sem efeito no voto."""
+        rng = np.random.default_rng(self.seed * 10 + turno)
+        fuso = {"RR": 1, "AC": 2}
+        agregadas = {}
+        for a in self.anomalias:
+            if a.tipo == "agregacao_benigna" and turno == 2:
+                for par in a.detalhes["pares"]:
+                    h, g = par["hospede"], par["agregada"]
+                    agregadas[(h["sg_uf"], h["cd_municipio"], h["nr_zona"], h["nr_secao"])] = str(
+                        g["nr_secao"]
+                    )
+        plantada = getattr(self, "biometria_plantada", {}) if turno == 2 else {}
+        nomes = {c[0]: c[1] for c in CANDIDATOS}
+        dia = {1: "2026-10-04", 2: "2026-10-25"}[turno]
+        linhas = []
+        for s in self.secoes:
+            if turno not in s.votos:
+                continue
+            v = s.votos[turno]
+            comp = sum(v.values())
+            aptos = s.aptos_t2 if (turno == 2 and s.aptos_t2) else s.aptos
+            f = fuso.get(s.uf, 0)
+            atraso = rng.exponential(4.0)
+            if rng.random() < (0.06 if turno == 2 else 0.03):
+                atraso = rng.uniform(20, 110)
+            enc = 17 * 60 + atraso - f * 60
+            chave = (s.uf, s.cd_municipio, s.zona, s.secao)
+            taxa = plantada.get(chave)
+            biom = round(comp * taxa) if taxa else int(rng.binomial(comp, 0.05))
+            comum = {
+                "ANO_ELEICAO": ANO,
+                "NR_TURNO": turno,
+                "SG_UF": s.uf,
+                "CD_MUNICIPIO": s.cd_municipio,
+                "NM_MUNICIPIO": s.nm_municipio,
+                "NR_ZONA": s.zona,
+                "NR_SECAO": s.secao,
+                "NR_LOCAL_VOTACAO": s.local,
+                "CD_CARGO_PERGUNTA": 1,
+                "DS_CARGO_PERGUNTA": "Presidente",
+                "QT_APTOS": aptos,
+                "QT_COMPARECIMENTO": comp,
+                "QT_ABSTENCOES": aptos - comp,
+                "DS_TIPO_URNA": "Apurada",
+                "DS_SECOES_AGREGADAS": agregadas.get(chave, "#NULO#"),
+                "DT_ABERTURA": f"{dia} {8 - f:02d}:00:01",
+                "DT_ENCERRAMENTO": f"{dia} {int(enc // 60):02d}:{int(enc % 60):02d}:"
+                f"{int((enc * 60) % 60):02d}",
+                "QT_ELEI_BIOM_SEM_HABILITACAO": biom,
+                "DT_EMISSAO_BU": f"{dia} {int(enc // 60):02d}:{int(enc % 60):02d}:59",
+            }
+            for nr, q in v.items():
+                if q > 0:
+                    linhas.append(
+                        comum
+                        | {
+                            "NR_VOTAVEL": nr,
+                            "NM_VOTAVEL": nomes.get(nr, "BRANCO" if nr == 95 else "NULO"),
+                            "QT_VOTOS": q,
+                        }
+                    )
+        return linhas
+
     def linhas_candidatos(self) -> list[dict[str, Any]]:
         linhas = []
         for turno in (1, 2):
@@ -540,6 +624,32 @@ class GeradorFixtures:
         }
 
 
+BU_COLUNAS = (
+    "ANO_ELEICAO",
+    "NR_TURNO",
+    "SG_UF",
+    "CD_MUNICIPIO",
+    "NM_MUNICIPIO",
+    "NR_ZONA",
+    "NR_SECAO",
+    "NR_LOCAL_VOTACAO",
+    "CD_CARGO_PERGUNTA",
+    "DS_CARGO_PERGUNTA",
+    "QT_APTOS",
+    "QT_COMPARECIMENTO",
+    "QT_ABSTENCOES",
+    "DS_TIPO_URNA",
+    "NR_VOTAVEL",
+    "NM_VOTAVEL",
+    "QT_VOTOS",
+    "DS_SECOES_AGREGADAS",
+    "DT_ABERTURA",
+    "DT_ENCERRAMENTO",
+    "QT_ELEI_BIOM_SEM_HABILITACAO",
+    "DT_EMISSAO_BU",
+)
+
+
 def _csv_bytes(colunas: tuple[str, ...], linhas: list[dict[str, Any]]) -> bytes:
     buf = io.StringIO()
     w = csv.DictWriter(
@@ -563,6 +673,12 @@ def escrever_fixtures(destino: Path, seed: int = 2026, escala: float = 1.0) -> d
         z.writestr(membro_csv_votacao(ANO), _csv_bytes(VOTACAO_COLUNAS, g.linhas_votacao()))
     with zipfile.ZipFile(destino / nome_zip_detalhe(ANO), "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(membro_csv_detalhe(ANO), _csv_bytes(DETALHE_COLUNAS, g.linhas_detalhe()))
+    pasta_bu = destino / "buweb"
+    pasta_bu.mkdir(exist_ok=True)
+    for turno in (1, 2):
+        nome_bu = f"bweb_{turno}t_SINT_000000000000"
+        with zipfile.ZipFile(pasta_bu / f"{nome_bu}.zip", "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr(f"{nome_bu}.csv", _csv_bytes(BU_COLUNAS, g.linhas_bu(turno)))
     with zipfile.ZipFile(destino / nome_zip_candidatos(ANO), "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(
             membro_csv_candidatos(ANO), _csv_bytes(CANDIDATOS_COLUNAS, g.linhas_candidatos())
