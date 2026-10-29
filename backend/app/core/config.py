@@ -49,6 +49,10 @@ class Settings(BaseSettings):
         return self.data_dir / "raw" / str(self.ano)
 
     @property
+    def laudos_path(self) -> Path:
+        return self.data_dir / "laudos.sqlite3"
+
+    @property
     def fixtures_dir(self) -> Path:
         return self.data_dir / "fixtures" / str(self.ano)
 

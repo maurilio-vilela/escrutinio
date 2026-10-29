@@ -36,3 +36,5 @@ next-env.d.ts
 .omc/
 .claude/settings.local.json
 data/fixtures/
+data/laudos.sqlite3
+data/logs/

@@ -22,8 +22,11 @@ _SUPERSCRITOS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
 
 # notação científica: "1,2 × 10^-8", "1,2 x 10-8", "10^-300", "1,2e-08"
 _RE_CIENT = re.compile(
-    r"(?:(\d+(?:[.,]\d+)?)\s*[×x*]\s*)?10\s*\^?\s*([-−]\s*\d+)|(\d+(?:[.,]\d+)?)[eE]([-+]?\d+)"
+    r"(?<![\w.,])(?:(?:(\d+(?:[.,]\d+)?)\s*[×x*]\s*)?10\s*\^?\s*([-−]\s*\d+)"
+    r"|(\d+(?:[.,]\d+)?)[eE]([-+]?\d+))(?![\w])"
 )
+_RE_HASH = re.compile(r"^[0-9a-fA-F]{16,}$")
+_EXP_MAX = 300
 _RE_NUM = re.compile(r"(?<![\w.,])[-−]?\d+(?:[.,]\d+)*")
 _RE_TERMOS = re.compile(r"\b(fraud\w*|manipul\w*|adulter\w*|fraudad\w*)\b", re.IGNORECASE)
 _RE_NEGACAO = re.compile(
@@ -93,6 +96,8 @@ def extrair_numeros(texto: str) -> list[NumeroTexto]:
             mant_s, exp_s = m.group(3), m.group(4)
         mant = float(mant_s.replace(",", ".")) if mant_s else 1.0
         exp = int(exp_s)
+        if abs(exp) > _EXP_MAX:
+            continue
         casas = (
             len(mant_s.replace(",", ".").split(".")[1])
             if mant_s and "." in mant_s.replace(",", ".")
@@ -117,6 +122,8 @@ def _numeros_json(obj: Any) -> Iterator[float]:
         if math.isfinite(obj):
             yield float(obj)
     elif isinstance(obj, str):
+        if _RE_HASH.match(obj):  # hashes não são números citáveis
+            return
         for n in extrair_numeros(obj):
             yield from n.candidatos
     elif isinstance(obj, dict):

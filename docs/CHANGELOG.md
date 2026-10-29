@@ -5,10 +5,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Corrigido
+- Validador de grounding interpretava trechos de hashes como notação
+  científica (T17).
 - Extração do CSV reaproveitava arquivo antigo quando o zip novo tinha o mesmo
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T17: geração assíncrona de laudos pela API, persistência em SQLite com o
+  JSON de entrada, exportação em Markdown e `make laudo`.
 - T16: laudo LLM com prompt do Auditor Investigativo Neutro, LangChain +
   Claude Opus 5.5 e validador de grounding com regeneração; ADR-011.
 - T15: jobs de download, ETL e estatística disparados pela API, com log e

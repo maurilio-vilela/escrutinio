@@ -69,6 +69,8 @@ def client(db_completo: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestC
     from app.main import create_app
 
     monkeypatch.setenv("ELEICOES_DUCKDB_PATH", str(db_completo))
+    monkeypatch.setenv("ELEICOES_DATA_DIR", str(db_completo.parent / "data"))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     get_settings.cache_clear()
     yield TestClient(create_app())
     get_settings.cache_clear()
