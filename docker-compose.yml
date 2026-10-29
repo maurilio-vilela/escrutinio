@@ -5,6 +5,9 @@ name: eleicoes2026
 services:
   api:
     build: ./backend
+    # Roda com o usuário do host: arquivos gravados em ./data (laudos, logs,
+    # cache de mapas) não ficam com dono root. Ajuste HOST_UID/HOST_GID se preciso.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     env_file:
       - path: .env
         required: false

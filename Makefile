@@ -7,7 +7,7 @@ UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 PRECOMMIT ?= $(shell command -v pre-commit 2>/dev/null || echo $(HOME)/.local/bin/pre-commit)
 export PATH := $(HOME)/.local/bin:$(PATH)
 
-.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures laudo
+.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures laudo e2e
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -49,6 +49,9 @@ pipeline-fixtures: etl-fixtures stats-fixtures ## Fixtures + ETL + estatística,
 
 laudo: ## Gera um laudo nacional com o LLM (requer ANTHROPIC_API_KEY). Ex.: make laudo ARGS="--nivel uf --uf SP"
 	cd backend && $(UV) run python scripts/gerar_laudo.py $(ARGS)
+
+e2e: ## Teste ponta a ponta: fixtures -> ETL -> estatística -> API -> dashboard
+	./scripts/e2e.sh
 
 test: test-back test-front ## Roda todos os testes
 
