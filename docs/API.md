@@ -32,6 +32,7 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 | `GET /geo/ufs` | Malha das UFs (IBGE) | — |
 | `GET /geo/municipios` | Malha dos municípios com o código TSE correspondente | `uf` |
 | `GET /votos/regioes` | Votos de cada candidato nos dois turnos por UF ou por município da UF: share, vencedor, margem e diferenças | `uf` |
+| `GET /votos/variacao-finalistas` | Variação de cada finalista do 1º para o 2º turno por UF ou município: diferenças de votos e de share, em quantas regiões cresceu ou caiu (e quais) e em quantas ganhou mais votos que o adversário | `uf` |
 | `GET /comparativo/secoes` | Comparativo por seção: 1º, 2º turno e diferença de aptos, comparecimento, abstenções, válidos, brancos, nulos e de cada candidato, com o balanço das fontes | `uf`, `municipio`, `zona`, `situacao`, `ordenar` (`secao`, métrica ou nº do candidato), `direcao` (`abs`, `desc`, `asc`) |
 | `GET /comparativo/secoes.csv` | O mesmo recorte, completo, em CSV (`;`, UTF-8 com BOM) | os mesmos |
 | `GET /comparativo/resumo` | Totais do recorte; `delta` = total do 2º − total do 1º (todas as seções) | `uf`, `municipio`, `zona`, `situacao` |

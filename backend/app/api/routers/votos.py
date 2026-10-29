@@ -20,10 +20,14 @@ from app.api.deps import exigir_tabela, get_con
 from app.schemas.api import (
     ComparativoSecao,
     Pagina,
+    RegiaoVariacao,
     RepeticaoNacionalItem,
     ResumoComparativo,
+    ResumoFinalista,
     SecaoComValor,
     TotaisTurnos,
+    VariacaoFinalistaRegiao,
+    VariacaoFinalistas,
     VotoCandidatoRegiao,
     VotoCandidatoSecao,
     VotosRegiao,
@@ -144,6 +148,104 @@ def votos_regioes(con: Con, uf: UFParam = None) -> list[VotosRegiao]:
             )
         regioes[chave].candidatos.append(VotoCandidatoRegiao.model_validate(r))
     return list(regioes.values())
+
+
+@votos.get("/variacao-finalistas", response_model=VariacaoFinalistas)
+def variacao_finalistas(con: Con, uf: UFParam = None) -> VariacaoFinalistas:
+    """Como cada finalista variou do 1º para o 2º turno em cada UF (ou em cada
+    município da UF): diferença de votos e de share dos válidos, em quantas
+    regiões cresceu ou caiu e em quantas ganhou mais votos que o outro."""
+    regioes = votos_regioes(con, uf)
+    fins = con.execute(
+        "SELECT nr_votavel, coalesce(nm_urna, nm_votavel), sg_partido FROM dim_votavel "
+        "WHERE finalista AND nr_turno = 1 ORDER BY qt_votos_total DESC"
+    ).fetchall()
+    nrs = [int(f[0]) for f in fins]
+    filtro = "WHERE sg_uf = ?" if uf else ""
+    tot = {
+        (int(t), int(nr)): (int(v), int(val))
+        for t, nr, v, val in con.execute(
+            f"""SELECT nr_turno, nr_votavel, sum(qt_votos)::BIGINT,
+                       (SELECT sum(qt_validos) FROM (SELECT DISTINCT nr_turno AS t, sg_uf,
+                        cd_municipio, qt_validos FROM mart_votos_municipio {filtro}) x
+                        WHERE x.t = m.nr_turno)::BIGINT
+                FROM mart_votos_municipio m {filtro} GROUP BY ALL""",
+            [uf, uf] if uf else [],
+        ).fetchall()
+    }
+
+    def nome_regiao(r: VotosRegiao) -> str:
+        if uf:
+            return r.nm_municipio or str(r.cd_municipio)
+        return "Exterior" if r.sg_uf == "ZZ" else r.sg_uf
+
+    linhas: list[RegiaoVariacao] = []
+    for r in regioes:
+        por_nr = {c.nr_votavel: c for c in r.candidatos}
+        fr = [
+            VariacaoFinalistaRegiao(
+                nr_votavel=nr,
+                votos_t1=por_nr[nr].votos_t1,
+                votos_t2=por_nr[nr].votos_t2,
+                delta_votos=por_nr[nr].delta_votos,
+                share_t1=por_nr[nr].share_t1,
+                share_t2=por_nr[nr].share_t2,
+                delta_share=por_nr[nr].delta_share,
+            )
+            for nr in nrs
+            if nr in por_nr
+        ]
+        com_delta = [f for f in fr if f.delta_votos is not None]
+        maior = max(com_delta, key=lambda f: f.delta_votos or 0) if com_delta else None
+        empate = len({f.delta_votos for f in com_delta}) < len(com_delta)
+        linhas.append(
+            RegiaoVariacao(
+                sg_uf=r.sg_uf,
+                cd_municipio=r.cd_municipio,
+                nm_municipio=r.nm_municipio,
+                finalistas=fr,
+                maior_ganho_votos=None if maior is None or empate else maior.nr_votavel,
+            )
+        )
+
+    resumo = []
+    for nr, nome, sigla in fins:
+        nr = int(nr)
+        dados = [
+            (nome_regiao(r), next(f for f in lr.finalistas if f.nr_votavel == nr))
+            for r, lr in zip(regioes, linhas, strict=True)
+            if any(f.nr_votavel == nr for f in lr.finalistas)
+        ]
+        v1, val1 = tot.get((1, nr), (0, 0))
+        v2, val2 = tot.get((2, nr), (0, 0))
+        s1 = v1 / val1 if val1 else None
+        s2 = v2 / val2 if val2 else None
+        resumo.append(
+            ResumoFinalista(
+                nr_votavel=nr,
+                nm_votavel=str(nome),
+                sg_partido=sigla,
+                votos_t1=v1,
+                votos_t2=v2,
+                delta_votos=v2 - v1,
+                share_t1=s1,
+                share_t2=s2,
+                delta_share=s2 - s1 if s1 is not None and s2 is not None else None,
+                regioes_cresceu_votos=sum((f.delta_votos or 0) > 0 for _, f in dados),
+                regioes_caiu_votos=sum((f.delta_votos or 0) < 0 for _, f in dados),
+                regioes_cresceu_share=sum((f.delta_share or 0) > 0 for _, f in dados),
+                regioes_caiu_share=sum((f.delta_share or 0) < 0 for _, f in dados),
+                regioes_maior_ganho_votos=sum(lr.maior_ganho_votos == nr for lr in linhas),
+                caiu_votos_em=[n for n, f in dados if (f.delta_votos or 0) < 0],
+                caiu_share_em=[n for n, f in dados if (f.delta_share or 0) < 0],
+            )
+        )
+    return VariacaoFinalistas(
+        nivel="municipio" if uf else "uf",
+        n_regioes=len(linhas),
+        finalistas=resumo,
+        regioes=linhas,
+    )
 
 
 # ------------------------------------------------------- comparativo por seção

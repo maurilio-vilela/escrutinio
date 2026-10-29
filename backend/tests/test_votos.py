@@ -178,3 +178,22 @@ def test_relatorio_bate_com_totais_oficiais(
     ganho = sum(oficiais[(2, nr)] - oficiais[(1, nr)] for nr in (10, 20))
     assert origem["ganho_conjunto_finalistas"] == ganho
     assert sum(f["votos"] for f in origem["fontes"]) == ganho
+
+
+def test_variacao_finalistas(client: TestClient) -> None:
+    v = client.get("/votos/variacao-finalistas").json()
+    assert v["nivel"] == "uf" and v["n_regioes"] == len(v["regioes"])
+    regioes = client.get("/votos/regioes").json()
+    for f in v["finalistas"]:
+        nr = f["nr_votavel"]
+        deltas = [
+            next(c for c in r["candidatos"] if c["nr_votavel"] == nr)["delta_votos"]
+            for r in regioes
+        ]
+        assert f["regioes_cresceu_votos"] == sum(d > 0 for d in deltas)
+        assert f["regioes_caiu_votos"] == len(f["caiu_votos_em"]) == sum(d < 0 for d in deltas)
+        assert f["delta_votos"] == f["votos_t2"] - f["votos_t1"]
+    assert sum(f["regioes_maior_ganho_votos"] for f in v["finalistas"]) <= v["n_regioes"]
+    uf = regioes[0]["sg_uf"]
+    m = client.get("/votos/variacao-finalistas", params={"uf": uf}).json()
+    assert m["nivel"] == "municipio" and all(r["cd_municipio"] for r in m["regioes"])

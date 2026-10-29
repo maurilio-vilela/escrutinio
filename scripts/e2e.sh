@@ -72,6 +72,7 @@ contem "$A/benford?apenas_anomalias=true" 'CANTÁ' "último dígito A6 na API"
 contem "$A/repeticoes-nacionais?apenas_anomalias=true" '"qt_votos":128' "repetição nacional A7 na API"
 contem "$A/comparativo/origem-votos" '"residuo","descricao"' "origem dos votos na API"
 contem "$A/filtros/candidatos?turno=2" '"sg_partido":"PFA"' "partidos das candidaturas"
+contem "$A/votos/variacao-finalistas" '"regioes_maior_ganho_votos"' "variação dos finalistas por UF"
 CODIGO=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$A/laudos" -H 'content-type: application/json' -d '{"nivel":"brasil"}')
 [ "$CODIGO" = "503" ] && ok "laudo sem chave responde 503" || falha "laudo sem chave respondeu $CODIGO"
 
@@ -92,6 +93,7 @@ contem "$W/benford?apenas_anomalias=true" "Cantá" "último dígito A6 no dashbo
 contem "$W/deltas?aba=agregacoes" "Ausente no 2º turno" "aba de agregações"
 contem "$W/laudos" "Novo laudo" "página de laudos"
 contem "$W/mapa/votos" "Disputa entre os finalistas" "mapa de votos"
+contem "$W/mapa/votos" "como cada finalista variou" "painel de variação dos finalistas"
 contem "$W/comparativo" "De onde vieram os votos acrescidos" "comparativo entre turnos"
 contem "$W/repeticoes/nacional" "128" "repetição nacional A7 no dashboard"
 contem "$W/api/comparativo/secoes.csv?uf=AC" "Abstenções diferença" "exportação CSV pelo proxy"
