@@ -31,6 +31,14 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 | `GET /mapa/municipios` | Anomalias por município | `uf`, `apenas_com_anomalia` |
 | `GET /relatorio` | Contrato `RelatorioAnomalias` do escopo | `nivel`, `uf`, `municipio`, `zona`, `top` |
 
+## Processamento
+
+| Rota | Descrição |
+|---|---|
+| `POST /jobs` | Corpo `{"tipo": "download\|etl\|stats\|pipeline", "origem": "tse\|fixtures"}`; 202, ou 409 se já houver job |
+| `GET /jobs` | Histórico (memória da API) |
+| `GET /jobs/{id}` | Status, etapa, erro e últimas 40 linhas do log |
+
 ## Tempos na base real de 2026
 
 Entre 27 ms e 132 ms por requisição (499 mil seções, máquina local).
