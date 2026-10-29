@@ -30,3 +30,12 @@ O teste apontaria praticamente todos os redutos eleitorais como anômalos.
   suspeitas. Isso torna o teste levemente conservador.
 - Custo computacional maior (avaliação da função de probabilidade por seção e
   valor), mitigado por vetorização em NumPy.
+
+## Adendo (T10, 2026-10-28)
+
+Nos dados reais, a beta-binomial sozinha apontou como raríssimas seções atípicas
+(por exemplo, 3 seções com 8 votos para um candidato de 59% na zona). Foi
+acrescentado um segundo modelo local, a **vizinhança de valores** (contagem em
+`v` contra a média de `v±1…v±5`, com suavização de Laplace), e a anomalia passou
+a exigir os dois. O nível da taxa de falsas descobertas foi fixado em 5%.
+Detalhes em `docs/METODOLOGIA.md`.

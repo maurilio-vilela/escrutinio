@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- T10: repetições exatas por zona com dois modelos locais (beta-binomial e
+  vizinhança de valores), contexto nacional e controle de falsas descobertas.
 - T09: testes de dígitos por município e UF (Benford 1º e 2º dígitos como
   informação; último dígito com expectativa suave como alerta) e ADR-009.
 - T08: utilidades estatísticas testadas, `docs/METODOLOGIA.md` v1 e ADR-008.

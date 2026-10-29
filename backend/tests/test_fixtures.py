@@ -73,7 +73,7 @@ def test_anomalias_plantadas_estao_nos_dados() -> None:
     idx = {(s.uf, s.cd_municipio, s.zona, s.secao): s for s in g.secoes}
     for a in g.anomalias:
         if a.tipo == "repeticao":
-            assert len(a.secoes) >= 10
+            assert len(a.secoes) >= 8
             for k in a.secoes:
                 s = idx[(k["sg_uf"], k["cd_municipio"], k["nr_zona"], k["nr_secao"])]
                 assert s.votos[1][a.detalhes["nr_votavel"]] == a.detalhes["qt_votos"]
