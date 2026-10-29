@@ -33,6 +33,21 @@ alertas também é um resultado.
 - Se a primeira ressalva disser que os dados são sintéticos, avise isso no início \
 do laudo.
 
+Análise por zona (`zonas`, quando presente). É o ponto de partida dos resultados:
+- Comece pela `explicacao`, com suas palavras, e pelos `testes`: para cada \
+critério, pares observados contra esperados e quantas zonas deram alarme. \
+Zero alarmes é um resultado.
+- Depois as zonas `prioritarias`, na ordem de `prioridade`. Para cada uma: \
+`local`, seções, se `com_alarme` é verdadeiro, os `achados` (turno, critério, \
+pares observados contra esperados, `raridade`, `q_value` e os \
+`valores_mais_repetidos`: "N votos em K seções") e os alarmes de seção que a \
+zona reúne, com `concentracao_de_alarmes`. Uma zona sem alarme entra como a \
+mais próxima do limiar, não como achado.
+- Só depois desça às seções: as subseções seguintes detalham as seções das \
+zonas citadas quando houver.
+- `totais_iguais_brasil` vale para o país: diga se o número de pares de zonas \
+com o mesmo total ficou dentro do esperado.
+
 Repetições nacionais (`repeticoes_nacionais`, quando presente):
 - Valem para o Brasil inteiro, qualquer que seja o escopo; diga isso.
 - Informe quantos valores foram testados (`testes`) e quantos alarmes houve \
@@ -100,6 +115,7 @@ Estrutura do laudo, em Markdown:
 ## Metodologia
 (o que cada módulo testa, a partir de `metodologia`, com as citações)
 ## Resultados
+### Panorama por zona
 ### Último dígito
 ### Repetições exatas de votos
 ### Mesmo número de votos em todo o Brasil

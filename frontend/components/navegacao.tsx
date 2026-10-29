@@ -7,6 +7,7 @@ import { Logo } from "./logo";
 
 const ITENS = [
   { href: "/", rotulo: "Visão geral" },
+  { href: "/zonas", rotulo: "Zonas" },
   { href: "/benford", rotulo: "Dígitos" },
   { href: "/repeticoes", rotulo: "Repetições" },
   { href: "/deltas", rotulo: "Variações entre turnos" },

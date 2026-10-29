@@ -73,6 +73,9 @@ Tolerância de aptos: `max(10, 5% dos aptos)`, calibrada nos dados reais
 | `res_biometria_resumo`, `res_biometria_secoes`, `res_biometria_associacao` | biometria: totais, seções fora do padrão, associação com o voto |
 | `res_extremos`, `res_agregacao_oficial` | seções extremas; agregação segundo o BU |
 | `res_verificacoes` | alarme | checagens automáticas (JSON) e resumo: atenção, possível explicação ou sem explicação nos dados (T34) |
+| `res_zonas_empates` | por (turno, zona, critério): pares de seções empatadas observados e esperados, z, p, q, alarme e valores mais repetidos (JSON) (T36) |
+| `res_zonas` | uma linha por zona: votos dos finalistas, alarmes da zona e das seções, concentração, menor q e prioridade (T36) |
+| `res_zonas_totais`, `res_zonas_totais_grupos` | zonas do Brasil com o mesmo total de um finalista: resumo e grupos (T36) |
 | `res_deltas_nulo` | parâmetros da t de Student do nulo empírico por métrica |
 | `res_agregacoes` | seções de provável agregação (fora dos deltas) |
 | `res_execucoes` | histórico de execuções: parâmetros, hashes, tempos, contagens |

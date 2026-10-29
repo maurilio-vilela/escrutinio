@@ -45,6 +45,10 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 | `GET /verificacoes` | Alarmes com as checagens automáticas | `modulo`, `resumo`, `uf`, `alarme_id` |
 | `GET /verificacoes/resumo` | Alarmes por módulo e resultado | — |
 | `GET /verificacoes/secao/{uf}/{municipio}/{zona}/{secao}` | Checagens de qualquer seção | — |
+| `GET /zonas/resumo` | Quantas zonas têm cada alarme, testes somados e zonas com o mesmo total no Brasil | — |
+| `GET /zonas` | Zonas em ordem de prioridade, com alarmes da zona e das seções | `uf`, `apenas_alarmes`, `ordem` (`prioridade`, `secoes_com_alarme`, `n_secoes`, `uf`) |
+| `GET /zonas/{uf}/{zona}` | Ficha da zona: testes por turno e critério, valores mais repetidos, repetições por valor e todas as seções com os votos dos finalistas e quantas outras repetem cada número | — |
+| `GET /zonas/totais/grupos` | Grupos de zonas do Brasil com o mesmo total de um finalista | `turno`, `candidato` |
 | `GET /relatorio` | Contrato `RelatorioAnomalias` do escopo | `nivel`, `uf`, `municipio`, `zona`, `top` |
 
 ## Processamento

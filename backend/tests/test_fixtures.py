@@ -71,6 +71,7 @@ def test_anomalias_plantadas_estao_nos_dados() -> None:
         "benford_2bl",
         "repeticao_nacional",
         "biometria",
+        "resultado_identico",
     }
     idx = {(s.uf, s.cd_municipio, s.zona, s.secao): s for s in g.secoes}
     for a in g.anomalias:
@@ -84,6 +85,16 @@ def test_anomalias_plantadas_estao_nos_dados() -> None:
             for k in a.secoes:
                 s = idx[(k["sg_uf"], k["cd_municipio"], k["nr_zona"], k["nr_secao"])]
                 assert s.votos[2][a.detalhes["nr_votavel"]] == a.detalhes["qt_votos"]
+        if a.tipo == "resultado_identico":
+            assert a.detalhes["pares"] >= 6
+            ss = [
+                idx[(k["sg_uf"], k["cd_municipio"], k["nr_zona"], k["nr_secao"])] for k in a.secoes
+            ]
+            for origem, copia in zip(ss[::2], ss[1::2], strict=True):
+                assert (origem.votos[2][10], origem.votos[2][20]) == (
+                    copia.votos[2][10],
+                    copia.votos[2][20],
+                )
         if a.tipo == "salto_zero":
             for k in a.secoes:
                 s = idx[(k["sg_uf"], k["cd_municipio"], k["nr_zona"], k["nr_secao"])]

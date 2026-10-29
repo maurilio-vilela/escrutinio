@@ -22,5 +22,6 @@ describe("formatação pt-BR", () => {
 
   it("nomes em caixa de título", () => {
     expect(nomeCurto("SÃO JOÃO DA BALIZA")).toBe("São João da Baliza");
+    expect(nomeCurto("PROFA MARIA  ISABEL ")).toBe("Profa Maria Isabel");
   });
 });

@@ -32,7 +32,7 @@ export function z(x: number | null | undefined): string {
 /** p-value legível: 0,032 · 1,2 × 10⁻⁸ · < 10⁻³⁰⁰ (mesma convenção do back-end). */
 export function pValor(p: number | null | undefined): string {
   if (p === null || p === undefined || Number.isNaN(p)) return "—";
-  if (p === 0) return "< 10⁻³⁰⁰";
+  if (p < 1e-300) return "< 10⁻³⁰⁰";
   if (p >= 0.001) return nf(3, 3).format(p);
   const exp = Math.floor(Math.log10(p));
   const mant = p / 10 ** exp;
@@ -72,7 +72,8 @@ export function nomeCurto(nome: string | null | undefined): string {
   if (!nome) return "—";
   return nome
     .toLowerCase()
-    .split(" ")
+    .split(/\s+/)
+    .filter(Boolean)
     .map((p) =>
       ["da", "de", "do", "dos", "das", "e"].includes(p)
         ? p

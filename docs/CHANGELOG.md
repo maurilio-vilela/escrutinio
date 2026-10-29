@@ -2,6 +2,30 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.9.0] - 2026-10-29
+
+### Adicionado
+- Análise por zona (ADR-018, T36). A zona passa a ser a unidade de partida;
+  em cada zona e turno:
+  - empates de um finalista entre seções;
+  - resultado idêntico dos dois finalistas;
+  - concentração de alarmes de seção.
+  Também o contexto das zonas do Brasil com o mesmo total. Tabelas
+  `res_zonas*` e rotas `/zonas/*`.
+- Página "Zonas" (primeira do menu) e ficha da zona com todas as seções.
+  Cada número mostra quantas seções da zona o repetem, com filtros de
+  resultado idêntico, número repetido e alarme. Links da ficha da seção e das
+  repetições para a zona; cartão de zonas na visão geral.
+- Contrato do relatório 1.5 com o bloco `zonas`. O laudo abre os resultados
+  pelo "Panorama por zona".
+- Planta A9 nas fixtures: resultados copiados dentro de uma zona.
+
+### Corrigido
+- Nomes com espaço duplo apareciam com "undefined" no meio (por exemplo,
+  "Maria undefined Isabel").
+- p-values subnormais (menores que 10⁻³⁰⁰) quebravam o texto de raridade.
+- Versão do pacote passa a acompanhar o changelog (estava em 1.7.0).
+
 ## [1.8.0] - 2026-10-29
 
 ### Adicionado

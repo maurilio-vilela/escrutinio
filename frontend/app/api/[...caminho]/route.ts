@@ -9,7 +9,7 @@ const API =
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:8000";
 const PERMITIDAS =
-  /^(meta|health|filtros|benford|repeticoes|repeticoes-nacionais|deltas|agregacoes|secoes|mapa|relatorio|laudos|jobs|geo|votos|comparativo|urnas|verificacoes)(\/|$)/;
+  /^(meta|health|filtros|benford|repeticoes|repeticoes-nacionais|deltas|agregacoes|secoes|mapa|relatorio|laudos|jobs|geo|votos|comparativo|urnas|verificacoes|zonas)(\/|$)/;
 
 async function repassar(
   req: NextRequest,

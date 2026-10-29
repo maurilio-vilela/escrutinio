@@ -181,7 +181,7 @@ def formatar_p(p: float) -> str:
     """p-value legível em pt-BR: '0,032', '1,2 × 10^-8' ou '< 10^-300'."""
     if p is None or math.isnan(p):
         return "não calculado"
-    if p == 0:
+    if p < 1e-300:
         return "< 10^-300"
     if p >= 0.001:
         return formatar_numero(p, 3)
@@ -202,7 +202,7 @@ def raridade_texto(p: float) -> str:
     """Traduz um p-value em 'cerca de 1 em N', calculado aqui e não pelo LLM."""
     if p is None or math.isnan(p):
         return "não calculada"
-    if p <= 0:
+    if p < 1e-300:  # inclui subnormais, cujo inverso estoura para infinito
         return "menor que 1 em 10^300"
     if p >= 0.5:
         return "evento comum (mais de 1 em 2)"

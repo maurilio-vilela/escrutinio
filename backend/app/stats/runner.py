@@ -39,6 +39,7 @@ from app.stats.repeticoes_nacionais import (
 from app.stats.transferencia import comparar_turnos
 from app.stats.urnas import ParametrosUrnas, calcular_urnas, montar_urnas
 from app.stats.verificacoes import calcular_verificacoes
+from app.stats.zonas import ParametrosZonas, calcular_zonas, montar_zonas
 
 log = logging.getLogger(__name__)
 
@@ -72,6 +73,12 @@ METODOLOGIA_RESUMO = {
     "(beta-binomial) e a contagem nos valores vizinhos.",
     "deltas": "Variação entre o 1º e o 2º turno na mesma seção, comparada às demais "
     "seções da zona (ou do município/UF) por mediana e desvio absoluto mediano.",
+    "zonas": "A zona eleitoral como unidade de análise, antes da seção. Em cada zona e "
+    "turno: pares de seções com o mesmo número de votos de um finalista e pares com o "
+    "mesmo resultado dos dois finalistas, contra o esperado pelos pares a 1 e 2 votos de "
+    "distância (com correção de curvatura); variância ajustada aos próprios dados (nulo "
+    "empírico) e controle de falsas descobertas em 5%. Também a concentração de seções "
+    "com alarme na zona, contra o esperado pelo seu tamanho (cauda de Poisson).",
     "repeticoes_nacionais": "Para cada candidato e turno, quantas seções do Brasil deram "
     "exatamente cada número de votos, comparado ao esperado pelos valores vizinhos "
     "(ajuste local em escala logarítmica); cauda binomial negativa e controle de "
@@ -145,6 +152,10 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
     t = time.perf_counter()
     cont_verif = calcular_verificacoes(con, exec_id)
     tempos["verificacoes"] = time.perf_counter() - t
+    t = time.perf_counter()
+    p_zon = ParametrosZonas(v_min=s.repeticoes_v_min, alfa=s.repeticoes_alfa)
+    cont_zonas = calcular_zonas(con, p_zon, exec_id)
+    tempos["zonas"] = time.perf_counter() - t
     fim = datetime.now(UTC).replace(tzinfo=None)
 
     parametros = {
@@ -154,6 +165,7 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
         "repeticoes_nacionais": asdict(p_rn),
         "urnas": asdict(p_urn),
         "deltas": asdict(p_del),
+        "zonas": asdict(p_zon),
     }
     hashes = dict(con.execute("SELECT membro_csv, sha256_zip FROM meta_carga").fetchall())
     contagens = {
@@ -166,6 +178,7 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
     }
     contagens.update(cont_urnas)
     contagens.update(cont_verif)
+    contagens.update(cont_zonas)
     con.execute(
         """CREATE TABLE IF NOT EXISTS res_execucoes (
             id VARCHAR PRIMARY KEY, fonte VARCHAR, ano SMALLINT, iniciada_em TIMESTAMP,
@@ -562,6 +575,7 @@ def montar_relatorio(
         repeticoes=repeticoes,
         deltas=deltas,
         repeticoes_nacionais=nacionais,
+        zonas=montar_zonas(con, f_rep, top_n),
         urnas=montar_urnas(con),
         verificacoes=verificacoes,
         integridade=integridade,

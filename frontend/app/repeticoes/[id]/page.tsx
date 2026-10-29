@@ -72,7 +72,14 @@ export default async function DetalheRepeticao({
         <p>
           A zona tem {numero(c.n_secoes_zona)} seções, e {pct(c.densidade)}{" "}
           delas registraram esse valor exato. No Brasil, {numero(c.k_brasil)}{" "}
-          seções deram {c.qt_votos} votos a este candidato neste turno.
+          seções deram {c.qt_votos} votos a este candidato neste turno.{" "}
+          <Link
+            href={`/zonas/${c.sg_uf}/${c.nr_zona}`}
+            className="text-serie-1 underline underline-offset-2"
+          >
+            Ver todos os testes da zona
+          </Link>
+          .
         </p>
       </Cabecalho>
 

@@ -665,3 +665,149 @@ export interface VerificacaoAlarme {
   resumo: ResumoVerificacao;
   checagens: Checagem[];
 }
+
+// ---------------------------------------------------------------- zonas (T36)
+export interface Finalista {
+  nr_votavel: number;
+  nome: string;
+  sg_partido: string | null;
+}
+
+export interface TesteZonaResumo {
+  criterio: "candidato" | "resultado";
+  nr_votavel: number | null;
+  testes: number;
+  pares_obs: number;
+  pares_esp: number;
+  alarmes: number;
+}
+
+export interface TotalZonas {
+  nr_turno: number;
+  nr_votavel: number;
+  nm_votavel: string;
+  zonas: number;
+  pares_obs: number;
+  pares_esp: number;
+  p_value: number;
+}
+
+export interface ZonasResumo {
+  disponivel: boolean;
+  finalistas?: Finalista[];
+  contagens?: {
+    zonas: number;
+    zonas_com_alarme: number;
+    zonas_empate: number;
+    zonas_resultado: number;
+    zonas_repeticao: number;
+    zonas_concentracao: number;
+    secoes: number;
+  };
+  testes?: TesteZonaResumo[];
+  totais?: TotalZonas[];
+}
+
+export interface ZonaItem {
+  prioridade: number;
+  sg_uf: string;
+  nr_zona: number;
+  cd_municipio_principal: number;
+  nm_municipio_principal: string;
+  n_municipios: number;
+  n_secoes: number;
+  aptos: number | null;
+  comparecimento_t1: number | null;
+  comparecimento_t2: number | null;
+  validos_t1: number | null;
+  validos_t2: number | null;
+  votos_a_t1: number | null;
+  votos_a_t2: number | null;
+  votos_b_t1: number | null;
+  votos_b_t2: number | null;
+  nr_votavel_a: number;
+  nr_votavel_b: number;
+  alarmes_empate: number;
+  alarmes_resultado: number;
+  alarmes_repeticao: number;
+  alarmes_variacao: number;
+  alarmes_biometria: number;
+  secoes_com_alarme: number;
+  verificacoes_atencao: number;
+  alarmes_esperados: number;
+  p_concentracao: number;
+  q_concentracao: number;
+  concentracao: boolean;
+  alarmes_zona: number;
+  menor_q: number;
+}
+
+export interface ValorRepetidoZona {
+  votos: number[];
+  secoes: number;
+}
+
+export interface TesteZona {
+  nr_turno: number;
+  criterio: "candidato" | "resultado";
+  nr_votavel: number | null;
+  nm_votavel: string | null;
+  n_secoes: number;
+  pares_obs: number;
+  pares_esp: number;
+  z: number;
+  p_value: number;
+  q_value: number;
+  anomalia: boolean;
+  valores: ValorRepetidoZona[];
+}
+
+export interface SecaoZona {
+  cd_municipio: number;
+  nm_municipio: string;
+  nr_secao: number;
+  nm_local_votacao: string | null;
+  aptos_t1: number | null;
+  aptos_t2: number | null;
+  comparecimento_t1: number | null;
+  comparecimento_t2: number | null;
+  votos_a_t1: number | null;
+  votos_a_t2: number | null;
+  votos_b_t1: number | null;
+  votos_b_t2: number | null;
+  iguais_a_t1: number | null;
+  iguais_a_t2: number | null;
+  iguais_b_t1: number | null;
+  iguais_b_t2: number | null;
+  iguais_resultado_t1: number | null;
+  iguais_resultado_t2: number | null;
+  alarme_variacao: boolean;
+}
+
+export interface RepeticaoDaZona {
+  id: string;
+  nr_turno: number;
+  nr_votavel: number;
+  nm_votavel: string;
+  qt_votos: number;
+  obs: number;
+  p_combinado: number;
+  anomalia: boolean;
+}
+
+export interface FichaZona {
+  zona: ZonaItem;
+  finalistas: Finalista[];
+  testes: TesteZona[];
+  repeticoes: RepeticaoDaZona[];
+  secoes: SecaoZona[];
+}
+
+export interface GrupoTotalZonas {
+  nr_turno: number;
+  nr_votavel: number;
+  nm_votavel: string;
+  total: number;
+  n_zonas: number;
+  zonas: { sg_uf: string; nr_zona: number }[];
+}
