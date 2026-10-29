@@ -1,6 +1,6 @@
 # Metodologia estatística
 
-**Versão:** 1.2 (T10, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
+**Versão:** 1.3 (T11, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
 
 Este documento descreve o que o motor estatístico calcula, por que, e quais
 são os limites de cada teste. Ele é a referência para interpretar a API, o
@@ -75,7 +75,7 @@ Arredondamento e números inventados aparecem no dígito das unidades (excesso d
 Aplicabilidade `limitada` se o desvio-padrão dos votos do grupo for menor que 5
 (poucos valores distintos).
 
-**Anomalia:** aplicabilidade adequada **e** `q < 0,01` **e** `MAD > 0,012`.
+**Anomalia:** aplicabilidade adequada **e** `q < 0,05` **e** `MAD > 0,012`.
 O MAD esperado só pelo acaso (`mad_acaso`) é reportado para dar escala.
 
 Resultado de referência: nas fixtures, os dois grupos com anomalia plantada
@@ -147,20 +147,51 @@ discretas em zonas grandes podem passar despercebidas.
 
 ## Deltas entre 1º e 2º turno (T11)
 
-- Seções `normal` e `aptos_divergentes` (ver `MODELO_DADOS.md`) entram no
-  teste; seções de provável agregação são listadas à parte.
-- Métricas: taxa de abstenção, taxa de brancos+nulos e share de válidos de
+- **Seções elegíveis:** situação `normal` ou `aptos_divergentes`, instaladas e
+  com comparecimento nos dois turnos. As de provável agregação vão para a
+  tabela `res_agregacoes`, sem z-score.
+- **Métricas:** taxa de abstenção, taxa de brancos+nulos e share de válidos de
   cada finalista. `delta = valor_2º − valor_1º`.
-- **Grupo de referência:** a zona, se tiver ao menos 30 seções válidas; senão
-  o município; senão a UF.
+- **Grupo de referência:** a zona, se tiver ao menos 30 seções elegíveis e MAD
+  positivo; senão o município; senão a UF.
 - `z_robusto = (delta − mediana_grupo) / (1,4826 × MAD_grupo)`; o z clássico
-  também é reportado.
-- p bilateral normal e q-value de Benjamini-Hochberg por métrica.
-- **Anomalia:** `|z_robusto| ≥ DELTAS_Z_MIN` (padrão 3) **e** `q < DELTAS_ALFA`
-  (padrão 0,01).
-- **Regras diretas** (sem z): comparecimento zero em um turno e positivo no
-  outro (`salto_zero`); finalista com 0 votos no 1º turno e pelo menos
-  `DELTAS_SALTO_MIN` (padrão 100) no 2º (`salto_zero_candidato`).
+  (média e desvio) também é gravado.
+
+### Nulo empírico (Efron)
+
+Os z-robustos têm caudas bem mais pesadas que a normal: na base real, |z| ≥ 5
+ocorre de 5 a 15 vezes mais do que a normal prevê. Usar a normal produziu 46%
+de falsas descobertas nas fixtures. Por isso, para cada métrica, ajusta-se por
+máxima verossimilhança uma **t de Student** aos próprios z-scores (amostra de
+até 100 mil), e o p-value bilateral vem dessa t. Os parâmetros ficam em
+`res_deltas_nulo`. Na base real os graus de liberdade ficam entre 10 e 15.
+
+**Anomalia:** `|z_robusto| ≥ 3` **e** `q < 0,05` (Benjamini-Hochberg por
+métrica). Na prática, só passam desvios de 7 a 12 MADs na base real.
+
+### Regras diretas
+
+- `salto_zero`: comparecimento zero em um turno e positivo no outro, em seção
+  instalada e sem sinal de agregação.
+- `salto_zero_candidato`: finalista com 0 votos no 1º turno e pelo menos
+  `DELTAS_SALTO_MIN` (padrão 100) no 2º, com comparecimento no 1º turno.
+
+### Calibração
+
+| Base | Alarmes |
+|---|---:|
+| Fixtures com gabarito | 8 (6 do A3 e 2 do A4), nenhum falso |
+| Real 2026 | 144 linhas em 117 seções |
+
+Limite de sensibilidade: quedas de abstenção de 7 a 18 pontos em uma zona cujo
+desvio típico entre turnos é de ~4 pontos (z de −2,4 a −5,9) **não** são
+distinguidas do acaso após a correção para dezenas de milhares de testes.
+
+## Nível de significância unificado
+
+Os três módulos usam taxa de falsas descobertas de 5% (`BENFORD_ALFA`,
+`REPETICOES_ALFA`, `DELTAS_ALFA`). Em média, até 5% dos alarmes de cada módulo
+podem ser falsos positivos.
 
 ## Explicações benignas a considerar sempre
 

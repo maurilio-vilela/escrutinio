@@ -278,6 +278,7 @@ de linhas, estados de carregamento e vazio em todas as telas.
 - **ADR-005** Seções agregadas tratadas como categoria própria, não como anomalia.
 - **ADR-006** Next.js 16 em vez de 15 (vulnerabilidades no PostCSS do Next 15).
 - **ADR-007** `uv` como gerenciador do ambiente Python.
+- **ADR-010** Nulo empírico t nos deltas; FDR de 5% em todos os módulos.
 - **ADR-009** Benford informativo; último dígito com expectativa suave gera anomalia.
 - **ADR-008** Expectativa local (beta-binomial) como modelo principal de repetições.
 

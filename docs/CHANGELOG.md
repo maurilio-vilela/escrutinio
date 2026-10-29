@@ -4,7 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+### Corrigido
+- Extração do CSV reaproveitava arquivo antigo quando o zip novo tinha o mesmo
+  tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
+
 ### Adicionado
+- T11: deltas entre turnos com grupo de referência local, z robusto, nulo
+  empírico t, regras de salto a partir de zero e lista de agregações.
 - T10: repetições exatas por zona com dois modelos locais (beta-binomial e
   vizinhança de valores), contexto nacional e controle de falsas descobertas.
 - T09: testes de dígitos por município e UF (Benford 1º e 2º dígitos como

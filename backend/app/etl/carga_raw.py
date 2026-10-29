@@ -54,15 +54,25 @@ def sha256_arquivo(caminho: Path) -> str:
 
 
 def extrair_csv(zip_path: Path, membro: str, destino: Path) -> Path:
-    """Extrai `membro` do zip para `destino`, reaproveitando se já extraído."""
+    """Extrai `membro` do zip para `destino`, reaproveitando se já extraído.
+
+    Só reaproveita se o CSV tiver o tamanho esperado **e** for mais novo que o
+    zip. Tamanho igual não basta: uma republicação com correções pontuais pode
+    manter o mesmo número de bytes.
+    """
     destino.mkdir(parents=True, exist_ok=True)
     alvo = destino / membro
     with zipfile.ZipFile(zip_path) as z:
         info = z.getinfo(membro)
-        if alvo.exists() and alvo.stat().st_size == info.file_size:
+        if (
+            alvo.exists()
+            and alvo.stat().st_size == info.file_size
+            and alvo.stat().st_mtime >= zip_path.stat().st_mtime
+        ):
             return alvo
         log.info("Extraindo %s de %s", membro, zip_path.name)
         z.extract(info, destino)
+    alvo.touch()  # zipfile preserva a data do membro; marca a extração como recente
     return alvo
 
 
