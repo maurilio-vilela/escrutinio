@@ -71,7 +71,23 @@ export function Vazio({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function SeloAnomalia({ ativo }: { ativo: boolean }) {
+export function SeloAnomalia({
+  ativo,
+  testavel = true,
+}: {
+  ativo: boolean;
+  testavel?: boolean;
+}) {
+  if (!ativo && !testavel) {
+    return (
+      <span
+        className="text-tinta-3 inline-flex items-center gap-1 text-xs"
+        title="O teste não se aplica a este grupo"
+      >
+        <span aria-hidden>○</span> não testável
+      </span>
+    );
+  }
   return ativo ? (
     <span className="bg-anomalia-fundo text-anomalia-texto inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium">
       <span aria-hidden>▲</span> anomalia
