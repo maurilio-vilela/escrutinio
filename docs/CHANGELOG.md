@@ -9,6 +9,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T14: rotas de consulta (filtros, dígitos, repetições, deltas, agregações,
+  ficha de seção, mapa e relatório) com paginação e `docs/API.md`.
 - T13: estrutura da API com conexão somente leitura, 503 durante
   processamento, `/meta` completo e `make api-fixtures`.
 - T12: runner do motor estatístico, histórico `res_execucoes`, contrato

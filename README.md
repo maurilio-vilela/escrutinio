@@ -73,6 +73,8 @@ docs/       Arquitetura, backlog, ADRs, entregas e changelog
 ## Documentação
 
 - [Arquitetura](docs/ARQUITETURA.md)
+- [API](docs/API.md)
+- [Metodologia estatística](docs/METODOLOGIA.md)
 - [Backlog e status](docs/BACKLOG.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/)
 - [Registro de entregas por tarefa](docs/entregas/)

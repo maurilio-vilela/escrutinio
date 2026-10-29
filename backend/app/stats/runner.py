@@ -304,7 +304,7 @@ def _repeticoes(con: duckdb.DuckDBPyConnection, e: Escopo, top: int) -> list[Ano
 Unidade = Literal["%", "votos", "eleitores"]
 
 
-def _descrever_metrica(con: duckdb.DuckDBPyConnection, metrica: str) -> tuple[str, Unidade]:
+def descrever_metrica(con: duckdb.DuckDBPyConnection, metrica: str) -> tuple[str, Unidade]:
     if metrica == "taxa_abstencao":
         return "Taxa de abstenção", "%"
     if metrica == "taxa_brancos_nulos":
@@ -333,7 +333,7 @@ def _deltas(con: duckdb.DuckDBPyConnection, e: Escopo, top: int) -> list[Anomali
     ).fetchall()
     saida = []
     for r in linhas:
-        descricao, unidade = _descrever_metrica(con, r[6])
+        descricao, unidade = descrever_metrica(con, r[6])
         fator = 100.0 if unidade == "%" else 1.0
         casas = 1 if unidade == "%" else 0
         p = float(r[14]) if r[14] is not None else None
