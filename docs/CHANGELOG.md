@@ -5,12 +5,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Corrigido
+- Fontes de títulos, números e laudo não eram aplicadas (variáveis de
+  `@theme inline`) (T22).
 - Validador de grounding interpretava trechos de hashes como notação
   científica (T17).
 - Extração do CSV reaproveitava arquivo antigo quando o zip novo tinha o mesmo
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T22: página de laudos com geração por escopo, leitura em formato de
+  documento, verificação de números e JSON de entrada.
 - T21: página de variações entre turnos com dispersão, aba de agregações e
   ficha completa da seção.
 - T20: malhas do IBGE com correspondência TSE → IBGE completa, mapa
