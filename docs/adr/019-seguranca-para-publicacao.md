@@ -203,6 +203,9 @@ Decisões da correção:
 - **Laudo:** recorte inexistente responde 404 antes de qualquer custo.
 - **Publicação:** sem o segredo do túnel, `implantar.sh` exige
   `PUBLICACAO=porta` explícito; o modo porta define tetos globais.
-- **Pendente do responsável:** trocar a chave da Anthropic e limpar o
-  histórico (`git filter-repo`), e uma regra de rate limiting na Cloudflare
-  para todas as rotas.
+- **Histórico:** o `.env~` foi removido de todo o histórico com
+  `git filter-repo` (autorizado pelo usuário em 2026-10-29). Branches e tags
+  v1.4.0 a v1.7.0 foram reescritas.
+- **Pendente do responsável:** trocar a chave da Anthropic (o valor antigo
+  ficou exposto no histórico local) e criar uma regra de rate limiting na
+  Cloudflare para todas as rotas.

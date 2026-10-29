@@ -121,5 +121,6 @@ A escolha fica para o momento da publicação.
   docker secret rm escrutinio_anthropic_api_key   # com a stack removida
   ```
   Depois rode `make stack-deploy` de novo.
-- **Antes de qualquer `git push`:** limpe o `.env~` do histórico
-  (`git filter-repo --path .env~ --invert-paths`).
+- **Histórico do git:** o `.env~` já foi removido de todo o histórico
+  (2026-10-29). Antes do primeiro `git push`, confira que nenhum clone ou
+  cópia antiga do repositório é usado como origem.
