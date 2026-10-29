@@ -103,6 +103,10 @@ def test_api_e_laudo(client: TestClient) -> None:
     assert client.get("/verificacoes/resumo").json()
     lista = client.get("/verificacoes", params={"modulo": "repeticao"}).json()
     assert lista["total"] == 6 and lista["itens"][0]["checagens"]
+    # chaves inteiras mesmo com alarmes de dígitos (sem seção) na tabela
+    for i in client.get("/verificacoes", params={"limite": 500}).json()["itens"]:
+        for c in ("cd_municipio", "nr_zona", "nr_secao"):
+            assert i[c] is None or type(i[c]) is int, (c, i[c])
     rel = client.get("/relatorio").json()
     assert rel["versao_contrato"] == "1.4"
     assert rel["verificacoes"] and "SHA-512" in rel["integridade"]

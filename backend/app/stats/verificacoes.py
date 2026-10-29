@@ -543,6 +543,9 @@ def calcular_verificacoes(con: duckdb.DuckDBPyConnection, exec_id: str) -> dict[
             "checagens",
         ],
     )
+    # Os alarmes de dígitos não têm seção (None): sem o tipo inteiro anulável
+    # o pandas passaria as chaves para float e a API devolveria 34134.0.
+    df = df.astype({"cd_municipio": "Int64", "nr_zona": "Int64", "nr_secao": "Int64"})
     df["id_execucao"] = exec_id
     con.execute("DROP TABLE IF EXISTS res_verificacoes")
     con.from_df(df).create("res_verificacoes")

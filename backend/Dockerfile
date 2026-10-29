@@ -1,4 +1,5 @@
-# API FastAPI + motor estatístico. Imagem para uso local.
+# API FastAPI + motor estatístico. Imagem do docker compose (local) e do
+# Docker Swarm (deploy/stack.yml).
 FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
@@ -29,5 +30,11 @@ RUN uv sync --frozen --no-dev
 ENV ELEICOES_DATA_DIR=/app/data \
     ELEICOES_DUCKDB_PATH=/app/data/eleicoes2026.duckdb
 
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
 EXPOSE 8000
+# O Swarm só troca o container numa atualização depois que o novo responde.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
