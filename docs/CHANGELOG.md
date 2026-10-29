@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- T03: pre-commit com higiene de arquivos, bloqueio de arquivos grandes,
+  ruff, mypy, Prettier, ESLint e tsc; alvos `make hooks` e `make check`.
 - T02: Dockerfiles da API e do dashboard, `docker-compose.yml` com
   healthcheck e alvos `up`, `down`, `logs`, `ps` no Makefile.
 - T01: scaffold do monorepo com back-end FastAPI (`/health`, `/meta`),

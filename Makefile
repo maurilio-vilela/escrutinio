@@ -4,8 +4,10 @@
 API_PORT ?= 8000
 WEB_PORT ?= 3000
 UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
+PRECOMMIT ?= $(shell command -v pre-commit 2>/dev/null || echo $(HOME)/.local/bin/pre-commit)
+export PATH := $(HOME)/.local/bin:$(PATH)
 
-.PHONY: help setup api web test test-back test-front lint lint-back lint-front format up down logs ps
+.PHONY: help setup api web test test-back test-front lint lint-back lint-front format up down logs ps hooks check
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -35,6 +37,13 @@ lint-back:
 
 lint-front:
 	cd frontend && npm run -s lint && npm run -s typecheck && npm run -s format:check
+
+hooks: ## Instala o pre-commit e ativa os hooks do git
+	$(UV) tool install pre-commit
+	$(PRECOMMIT) install
+
+check: ## Roda todos os hooks do pre-commit em todos os arquivos
+	$(PRECOMMIT) run --all-files
 
 format: ## Formata o código (ruff + prettier)
 	cd backend && $(UV) run ruff format . && $(UV) run ruff check --fix .

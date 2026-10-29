@@ -30,6 +30,7 @@ make api        # terminal 1: API em http://localhost:8000/docs
 make web        # terminal 2: dashboard em http://localhost:3000
 make test       # testes do back-end e do front-end
 make lint       # lint, formatação e tipos
+make hooks      # ativa as verificações automáticas antes de cada commit
 ```
 
 Se as portas 8000 ou 3000 já estiverem ocupadas na sua máquina, troque-as:
