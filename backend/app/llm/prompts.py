@@ -40,9 +40,12 @@ Zero alarmes é um resultado.
 - Depois as zonas `prioritarias`, na ordem de `prioridade`. Para cada uma: \
 `local`, seções, se `com_alarme` é verdadeiro, os `achados` (turno, critério, \
 pares observados contra esperados, `raridade`, `q_value` e os \
-`valores_mais_repetidos`: "N votos em K seções") e os alarmes de seção que a \
-zona reúne, com `concentracao_de_alarmes`. Uma zona sem alarme entra como a \
-mais próxima do limiar, não como achado.
+`valores_mais_repetidos`: "N votos em K seções") e os alarmes que a zona \
+reúne. Repetições por valor (`alarmes_repeticao_por_valor`) não têm esperado. \
+O esperado `secoes_com_alarme_esperadas_pelo_tamanho` vale só para \
+`secoes_com_alarme` (variação e biometria) e define `concentracao_de_alarmes`.
+- A zona mais próxima do limiar sem alarme é sempre `mais_proxima_do_limiar`; \
+não escolha outra. Apresente-a como a mais próxima, não como achado.
 - Só depois desça às seções: as subseções seguintes detalham as seções das \
 zonas citadas quando houver.
 - `totais_iguais_brasil` vale para o país: diga se o número de pares de zonas \

@@ -314,7 +314,10 @@ class ZonaPrioritaria(BaseModel):
     alarmes_repeticao_por_valor: int
     secoes_com_alarme_de_variacao: int
     secoes_com_alarme_de_biometria: int
-    alarmes_esperados_pelo_tamanho: float
+    secoes_com_alarme: int = Field(description="Variação ou biometria, sem repetir seção")
+    secoes_com_alarme_esperadas_pelo_tamanho: float = Field(
+        description="Esperado só para `secoes_com_alarme`; não se aplica às repetições"
+    )
     concentracao_de_alarmes: bool
     achados: list[AchadoZona]
 
@@ -336,6 +339,15 @@ class TotalZonasIgual(BaseModel):
     p_value_texto: str
 
 
+class ZonaLimiar(BaseModel):
+    """O teste de pares sem alarme com o menor q-value do escopo."""
+
+    local: str
+    sg_uf: str
+    nr_zona: int
+    achado: AchadoZona
+
+
 class ZonasRelatorio(BaseModel):
     """Análise por zona (T36): a zona como unidade, antes da seção."""
 
@@ -344,6 +356,7 @@ class ZonasRelatorio(BaseModel):
     zonas_com_alarme: int
     testes: list[TesteZonas]
     prioritarias: list[ZonaPrioritaria]
+    mais_proxima_do_limiar: ZonaLimiar | None = None
     totais_iguais_brasil: list[TotalZonasIgual]
 
 
