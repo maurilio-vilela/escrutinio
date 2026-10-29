@@ -59,7 +59,7 @@ revisa e valida antes de liberar a próxima.
 | Banco analítico | DuckDB (arquivo local `data/eleicoes2026.duckdb`) | Colunar, embutido, lê CSV/Parquet nativamente, JOINs em dezenas de milhões de linhas em segundos, zero infraestrutura |
 | Estatística | `scipy.stats`, `numpy`, `pandas` | Qui-quadrado, hipergeométrica, z-scores, MAD |
 | API | FastAPI + Pydantic v2 + Uvicorn | Tipagem forte, OpenAPI automático, async |
-| LLM | LangChain + `langchain-anthropic` (modelo padrão `claude-sonnet-5-5`, configurável por env) | Saída estruturada, troca de provedor sem reescrever a cadeia |
+| LLM | LangChain + `langchain-anthropic` (modelo padrão `claude-opus-5-5`, configurável por env; ver ADR-011) | Saída estruturada, troca de provedor sem reescrever a cadeia |
 | Front-end | Next.js 16 (App Router; ver ADR-006) + TypeScript + Tailwind CSS + Recharts | Exigido pelo brief; SSR para tabelas grandes, gráficos declarativos |
 | Mapas | Leaflet + GeoJSON de municípios (IBGE), com de-para TSE→IBGE | Mapa coroplético/térmico sem dependência de serviço pago |
 | Gerência de deps | `uv` (Python) e `npm` (Node 24) | Rápido e reprodutível (`uv.lock`, `package-lock.json`) |
@@ -221,8 +221,8 @@ ressalvas metodológicas. Esse é **o único** objeto que o módulo LLM aceita.
 
 ## 8. Módulo de laudo (LLM)
 
-- Cadeia LangChain com `ChatAnthropic` (modelo e temperatura por env;
-  `temperature=0`).
+- Cadeia LangChain com `ChatAnthropic` (modelo e esforço por env). Sem
+  `temperature`, que a API passou a rejeitar (ADR-011).
 - Prompt de sistema: "Auditor Investigativo Neutro". Regras: não calcular, não
   extrapolar, não usar as palavras "fraude"/"manipulação" como conclusão,
   explicar o grau de raridade em linguagem acessível, citar sempre o grupo de
@@ -278,6 +278,7 @@ de linhas, estados de carregamento e vazio em todas as telas.
 - **ADR-005** Seções agregadas tratadas como categoria própria, não como anomalia.
 - **ADR-006** Next.js 16 em vez de 15 (vulnerabilidades no PostCSS do Next 15).
 - **ADR-007** `uv` como gerenciador do ambiente Python.
+- **ADR-011** Laudo com Claude Opus 5.5, sem parâmetros de amostragem.
 - **ADR-010** Nulo empírico t nos deltas; FDR de 5% em todos os módulos.
 - **ADR-009** Benford informativo; último dígito com expectativa suave gera anomalia.
 - **ADR-008** Expectativa local (beta-binomial) como modelo principal de repetições.

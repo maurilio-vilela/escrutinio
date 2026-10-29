@@ -16,3 +16,4 @@ a anterior quando a decisão muda.
 | [008](008-modelo-local-repeticoes.md) | Expectativa local (beta-binomial) como modelo principal de repetições | Aceita |
 | [009](009-digitos-benford-informativo.md) | Benford como informação; último dígito com expectativa suave gera anomalia | Aceita |
 | [010](010-nulo-empirico-e-fdr-5.md) | Nulo empírico t nos deltas e taxa de falsas descobertas de 5% em todos os módulos | Aceita |
+| [011](011-llm-opus-55-sem-temperatura.md) | Laudo com Claude Opus 5.5, sem parâmetros de amostragem | Aceita |
