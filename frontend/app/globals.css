@@ -115,21 +115,21 @@ html {
 body {
   background: var(--plano);
   color: var(--tinta);
-  font-family: var(--font-sans);
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.5;
 }
 
 /* Títulos: Archivo condensado. */
 .titulo {
-  font-family: var(--font-display);
+  font-family: var(--font-archivo), var(--font-plex-sans), sans-serif;
   font-stretch: 78%;
   font-variation-settings: "wdth" 78;
   letter-spacing: -0.01em;
 }
 
 .num {
-  font-family: var(--font-mono);
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -150,12 +150,12 @@ body {
 
 /* Texto do laudo (documento). */
 .laudo {
-  font-family: var(--font-serif);
+  font-family: var(--font-source-serif), Georgia, serif;
   font-size: 1.0625rem;
   line-height: 1.65;
 }
 .laudo h2 {
-  font-family: var(--font-display);
+  font-family: var(--font-archivo), var(--font-plex-sans), sans-serif;
   font-stretch: 78%;
   font-variation-settings: "wdth" 78;
   font-size: 1.5rem;
@@ -163,7 +163,7 @@ body {
   margin: 2rem 0 0.5rem;
 }
 .laudo h3 {
-  font-family: var(--font-sans);
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
   font-size: 1rem;
   font-weight: 600;
   margin: 1.5rem 0 0.25rem;
@@ -182,7 +182,7 @@ body {
   padding-left: 1.25rem;
 }
 .laudo table {
-  font-family: var(--font-sans);
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
   font-size: 0.875rem;
   border-collapse: collapse;
   margin: 1rem 0;
