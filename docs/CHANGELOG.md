@@ -25,6 +25,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   "Maria undefined Isabel").
 - p-values subnormais (menores que 10⁻³⁰⁰) quebravam o texto de raridade.
 - Versão do pacote passa a acompanhar o changelog (estava em 1.7.0).
+- Bloco `zonas` do laudo: o esperado de seções em alarme tem nome próprio
+  (`secoes_com_alarme_esperadas_pelo_tamanho`), para não ser lido como
+  esperado das repetições. A zona mais próxima do limiar vem pronta
+  (`mais_proxima_do_limiar`), em vez de ficar a cargo do texto.
 
 ## [1.8.0] - 2026-10-29
 

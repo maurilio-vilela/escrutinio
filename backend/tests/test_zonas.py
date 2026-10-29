@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from app.stats.zonas import _pares, _teste_candidato, _teste_resultado
+from app.stats.zonas import _nome, _pares, _teste_candidato, _teste_resultado
 
 
 def _zonas_sinteticas(n_zonas: int, seed: int) -> pd.DataFrame:
@@ -119,6 +119,10 @@ def test_laudo_comeca_pela_zona(client: TestClient) -> None:
     ac8 = next(p for p in z["prioritarias"] if p["sg_uf"] == "AC" and p["nr_zona"] == 8)
     assert any(a["alarme"] and a["criterio"].startswith("resultado") for a in ac8["achados"])
     assert len(z["totais_iguais_brasil"]) == 4
+    limiar = z["mais_proxima_do_limiar"]
+    assert limiar and not limiar["achado"]["alarme"]
+    assert _nome("SÃO SEBASTIÃO DO PASSÉ") == "São Sebastião do Passé"
+    assert ac8["secoes_com_alarme"] == 0 and "secoes_com_alarme_esperadas_pelo_tamanho" in ac8
     uf = client.get("/relatorio", params={"nivel": "uf", "uf": "AC"}).json()["zonas"]
     assert uf["zonas_no_escopo"] == 10
     assert all(p["sg_uf"] == "AC" for p in uf["prioritarias"])

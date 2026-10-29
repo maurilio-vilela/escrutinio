@@ -34,6 +34,7 @@ from app.schemas.relatorio import (
     TesteZonas,
     TotalZonasIgual,
     ValorRepetido,
+    ZonaLimiar,
     ZonaPrioritaria,
     ZonasRelatorio,
 )
@@ -438,6 +439,14 @@ EXPLICACAO_ZONAS = (
 )
 
 
+def _nome(nome: str) -> str:
+    """'LAURO DE FREITAS' -> 'Lauro de Freitas' (partículas em minúscula)."""
+    return " ".join(
+        p if p in {"da", "de", "do", "das", "dos", "e"} else p.capitalize()
+        for p in nome.lower().split()
+    )
+
+
 def montar_zonas(con: duckdb.DuckDBPyConnection, filtro: str, top: int) -> ZonasRelatorio | None:
     """Bloco `zonas` do relatório. `filtro` é a cláusula do escopo sobre
     `sg_uf`, `nr_zona` e `cd_municipio_principal`."""
@@ -470,31 +479,45 @@ def montar_zonas(con: duckdb.DuckDBPyConnection, filtro: str, top: int) -> Zonas
         )
         for _, g in e.groupby(["criterio", e["nr_votavel"].fillna(0)])
     ]
+
+    def _achado(a: pd.Series) -> AchadoZona:
+        return AchadoZona(
+            turno=int(a["nr_turno"]),
+            criterio=_crit(a),
+            pares_observados=int(a["pares_obs"]),
+            pares_esperados=round(float(a["pares_esp"]), 1),
+            p_value_texto=formatar_p(float(a["p_value"])),
+            q_value=round(float(a["q_value"]), 4),
+            raridade=raridade_texto(float(a["p_value"])),
+            alarme=bool(a["anomalia"]),
+            valores_mais_repetidos=[
+                ValorRepetido(votos=v["votos"], secoes=v["secoes"])
+                for v in json.loads(a["valores"])[:5]
+            ],
+        )
+
+    def _local(r: pd.Series) -> str:
+        n_mun = int(r["n_municipios"])
+        local = f"{_nome(str(r['nm_municipio_principal']))}/{r['sg_uf']}, zona {r['nr_zona']}"
+        if n_mun > 1:
+            local += f" (e mais {n_mun - 1} município{'s' if n_mun > 2 else ''})"
+        return local
+
+    limiar = None
+    sem_alarme = e[~e["anomalia"]]
+    if not sem_alarme.empty:
+        a0 = sem_alarme.sort_values(["q_value", "p_value"]).iloc[0]
+        r0 = z[(z["sg_uf"] == a0["sg_uf"]) & (z["nr_zona"] == a0["nr_zona"])].iloc[0]
+        limiar = ZonaLimiar(
+            local=_local(r0), sg_uf=str(a0["sg_uf"]), nr_zona=int(a0["nr_zona"]), achado=_achado(a0)
+        )
+
     prioritarias = []
     for _, r in z.head(top).iterrows():
         ez = e[(e["sg_uf"] == r["sg_uf"]) & (e["nr_zona"] == r["nr_zona"])]
         ez = ez[(ez["anomalia"]) | (ez["q_value"] < 0.25)].sort_values("p_value")
-        achados = [
-            AchadoZona(
-                turno=int(a["nr_turno"]),
-                criterio=_crit(a),
-                pares_observados=int(a["pares_obs"]),
-                pares_esperados=round(float(a["pares_esp"]), 1),
-                p_value_texto=formatar_p(float(a["p_value"])),
-                q_value=round(float(a["q_value"]), 4),
-                raridade=raridade_texto(float(a["p_value"])),
-                alarme=bool(a["anomalia"]),
-                valores_mais_repetidos=[
-                    ValorRepetido(votos=v["votos"], secoes=v["secoes"])
-                    for v in json.loads(a["valores"])[:5]
-                ],
-            )
-            for _, a in ez.iterrows()
-        ]
-        n_mun = int(r["n_municipios"])
-        local = f"{str(r['nm_municipio_principal']).title()}/{r['sg_uf']}, zona {r['nr_zona']}"
-        if n_mun > 1:
-            local += f" (e mais {n_mun - 1} município{'s' if n_mun > 2 else ''})"
+        achados = [_achado(a) for _, a in ez.iterrows()]
+        local = _local(r)
         prioritarias.append(
             ZonaPrioritaria(
                 prioridade=int(r["prioridade"]),
@@ -506,7 +529,8 @@ def montar_zonas(con: duckdb.DuckDBPyConnection, filtro: str, top: int) -> Zonas
                 alarmes_repeticao_por_valor=int(r["alarmes_repeticao"]),
                 secoes_com_alarme_de_variacao=int(r["alarmes_variacao"]),
                 secoes_com_alarme_de_biometria=int(r["alarmes_biometria"]),
-                alarmes_esperados_pelo_tamanho=round(float(r["alarmes_esperados"]), 2),
+                secoes_com_alarme=int(r["secoes_com_alarme"]),
+                secoes_com_alarme_esperadas_pelo_tamanho=round(float(r["alarmes_esperados"]), 2),
                 concentracao_de_alarmes=bool(r["concentracao"]),
                 achados=achados,
             )
@@ -528,5 +552,6 @@ def montar_zonas(con: duckdb.DuckDBPyConnection, filtro: str, top: int) -> Zonas
         zonas_com_alarme=int((z["alarmes_zona"] > 0).sum()),
         testes=testes,
         prioritarias=prioritarias,
+        mais_proxima_do_limiar=limiar,
         totais_iguais_brasil=totais,
     )
