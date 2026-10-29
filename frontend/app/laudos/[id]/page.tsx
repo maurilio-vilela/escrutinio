@@ -53,7 +53,11 @@ export default async function PaginaLaudo({
                   Confira cada valor no relatório de origem antes de usá-lo.
                 </blockquote>
               )}
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {/* Imagens saem: o laudo não usa e não carregamos nada externo. */}
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{ img: () => null }}
+              >
                 {l.texto}
               </ReactMarkdown>
             </div>

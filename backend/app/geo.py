@@ -12,6 +12,7 @@ import difflib
 import json
 import logging
 import re
+import tempfile
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -87,9 +88,18 @@ class FonteGeo:
             raise ErroGeo("O mapa está indisponível no momento. Tente novamente em instantes.")
         # Escrita atômica: uma leitura simultânea nunca vê o arquivo pela metade.
         self.cache.mkdir(parents=True, exist_ok=True)
-        tmp = destino.with_suffix(destino.suffix + ".tmp")
-        tmp.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(destino)
+        # Um temporário por escritor: duas primeiras buscas simultâneas não
+        # truncam o arquivo uma da outra.
+        with tempfile.NamedTemporaryFile(
+            "w",
+            dir=self.cache,
+            prefix=f".{arquivo}.",
+            suffix=".tmp",
+            delete=False,
+            encoding="utf-8",
+        ) as f:
+            json.dump(dados, f, ensure_ascii=False)
+        Path(f.name).replace(destino)
         return dados
 
     def ufs(self) -> dict[str, Any]:

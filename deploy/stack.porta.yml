@@ -3,6 +3,10 @@
 # acessível pelo IP do servidor, sem passar pela Cloudflare.
 services:
   web:
+    environment:
+      # Sem Cloudflare não há como identificar o visitante: vale o teto global.
+      PROXY_LIMITE_GLOBAL_POR_MINUTO: ${PROXY_LIMITE_GLOBAL_POR_MINUTO:-1200}
+      PROXY_LIMITE_GLOBAL_PAGINAS_POR_MINUTO: ${PROXY_LIMITE_GLOBAL_PAGINAS_POR_MINUTO:-600}
     ports:
       - target: 3000
         published: ${WEB_PORT:-3000}

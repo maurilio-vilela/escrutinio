@@ -8,7 +8,14 @@ import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
 from app.api.consulta import Filtros, linhas, paginar
-from app.api.deps import exigir_tabela, get_con, limitar_concorrencia, tabela_existe
+from app.api.deps import (
+    calculo_limitado,
+    exigir_tabela,
+    get_con,
+    limitar_concorrencia,
+    recorte_existe,
+    tabela_existe,
+)
 from app.schemas.api import (
     UF,
     Agregacao,
@@ -482,8 +489,7 @@ def _exigir_resultados(con: duckdb.DuckDBPyConnection) -> None:
 def mapa_ufs(con: Con) -> list[dict[str, object]]:
     """Anomalias por UF (para o mapa nacional e os cartões do painel)."""
     _exigir_resultados(con)
-    return linhas(
-        con,
+    sql = (
         _SQL_MAPA.format(w="")
         + """SELECT sg_uf, sum(n_secoes)::INTEGER AS n_secoes,
                     sum(anomalias_digitos)::INTEGER AS anomalias_digitos,
@@ -493,8 +499,9 @@ def mapa_ufs(con: Con) -> list[dict[str, object]]:
                     max(max_z_delta) AS max_z_delta,
                     (sum(anomalias_digitos) + sum(anomalias_repeticoes)
                      + sum(anomalias_deltas))::INTEGER AS total_anomalias
-             FROM m GROUP BY sg_uf ORDER BY sg_uf""",
+             FROM m GROUP BY sg_uf ORDER BY sg_uf"""
     )
+    return calculo_limitado(("mapa_ufs",), lambda: linhas(con, sql))
 
 
 @mapa.get("/municipios", response_model=list[ContagemRegiao])
@@ -509,14 +516,14 @@ def mapa_municipios(
         if (apenas_com_anomalia)
         else ""
     )
-    return linhas(
-        con,
+    sql = (
         _SQL_MAPA.format(w=f.where)
         + f"""SELECT *, (anomalias_digitos + anomalias_repeticoes
                         + anomalias_deltas)::INTEGER AS total_anomalias
-              FROM m {extra} ORDER BY total_anomalias DESC, sg_uf, nm_municipio""",
-        f.params,
+              FROM m {extra} ORDER BY total_anomalias DESC, sg_uf, nm_municipio"""
     )
+    chave = ("mapa_municipios", uf, apenas_com_anomalia) if recorte_existe(con, uf) else None
+    return calculo_limitado(chave, lambda: linhas(con, sql, f.params))
 
 
 # ---------------------------------------------------------------- relatório

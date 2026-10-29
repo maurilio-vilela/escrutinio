@@ -149,7 +149,7 @@ def test_bu_reprovado_no_sha512_nao_fica_na_pasta(tmp_path: Path) -> None:
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("bweb_1t_XX.csv", "conteudo")
     dados = buf.getvalue()
-    url = "https://cdn.invalid/bweb_1t_XX_1.zip"
+    url = "https://cdn.tse.jus.br/estatistica/bweb_1t_XX_1.zip"
 
     def responder(req: httpx.Request) -> httpx.Response:
         if "package_search" in str(req.url):

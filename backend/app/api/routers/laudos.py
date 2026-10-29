@@ -17,7 +17,7 @@ from fastapi.responses import PlainTextResponse, Response
 from langchain_core.language_models.chat_models import BaseChatModel
 from pydantic import BaseModel, Field
 
-from app.api.deps import exigir_tabela, get_con, limitar_concorrencia
+from app.api.deps import exigir_tabela, get_con, limitar_concorrencia, recorte_existe
 from app.core.config import Settings, get_settings
 from app.llm.chain import LaudoRecusado, criar_modelo, gerar_laudo
 from app.llm.pdf_abnt import Identificacao, gerar_pdf
@@ -176,6 +176,10 @@ def criar_laudo(pedido: PedidoLaudo, con: Con, repo: Repo, fabrica: Fabrica) -> 
         cd_municipio=pedido.municipio if pedido.nivel == "municipio" else None,
         nr_zona=pedido.zona if pedido.nivel == "zona" else None,
     )
+    # Recorte sem seção nenhuma (UF, município ou zona inexistente) não vira
+    # laudo pago: senão pedidos inventados gastam a cota diária.
+    if not recorte_existe(con, escopo.sg_uf, escopo.cd_municipio, escopo.nr_zona):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Nenhuma seção nesse recorte.")
     exe = ultima_execucao(con)
     if exe is None:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Análise ainda não concluída.")

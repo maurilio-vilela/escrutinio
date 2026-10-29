@@ -74,7 +74,8 @@ def _preservar_historico(con: duckdb.DuckDBPyConnection, antigo: Path) -> None:
     if not antigo.exists():
         return
     try:
-        con.execute(f"ATTACH '{antigo}' AS antigo (READ_ONLY)")
+        caminho = str(antigo).replace("'", "''")
+        con.execute(f"ATTACH '{caminho}' AS antigo (READ_ONLY)")
     except duckdb.Error:
         return
     try:

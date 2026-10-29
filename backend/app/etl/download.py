@@ -19,6 +19,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -225,11 +226,25 @@ def arquivos_bu(ano: int, client: httpx.Client) -> list[tuple[str, str, str | No
         raise ErroDownload(f"O portal do TSE não lista o Boletim de Urna de {ano}.")
     urls = [str(x["url"]) for x in pacotes[0]["resources"]]
     hashes = {u.removesuffix(".sha512") for u in urls if u.endswith(".sha512")}
+    zips = [u for u in urls if u.endswith(".zip")]
+    fora = [u for u in zips if not _do_tse(u)]
+    if fora:
+        log.warning("Ignorados %d arquivos do BU fora de https://*.tse.jus.br", len(fora))
+    if zips and len(fora) == len(zips):
+        raise ErroDownload("O portal do TSE listou o Boletim de Urna fora do domínio do TSE.")
     return [
         (u.rsplit("/", 1)[-1], u, f"{u}.sha512" if u in hashes else None)
-        for u in urls
-        if u.endswith(".zip")
+        for u in zips
+        if _do_tse(u)
     ]
+
+
+def _do_tse(url: str) -> bool:
+    """Só baixa por https de um host do TSE: o .sha512 vem da mesma origem do
+    zip, então a confiança está toda no TLS do TSE."""
+    partes = urlsplit(url)
+    host = partes.hostname or ""
+    return partes.scheme == "https" and (host == "tse.jus.br" or host.endswith(".tse.jus.br"))
 
 
 def _conferir_sha512(client: httpx.Client, url_hash: str, arquivo: Path) -> None:

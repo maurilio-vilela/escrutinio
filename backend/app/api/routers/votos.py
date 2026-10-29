@@ -16,7 +16,13 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, s
 from fastapi.responses import FileResponse
 
 from app.api.consulta import Filtros, linhas, paginar
-from app.api.deps import calculo_limitado, exigir_tabela, get_con, limitar_concorrencia
+from app.api.deps import (
+    calculo_limitado,
+    exigir_tabela,
+    get_con,
+    limitar_concorrencia,
+    recorte_existe,
+)
 from app.schemas.api import (
     ComparativoSecao,
     Pagina,
@@ -126,6 +132,11 @@ def votos_regioes(con: Con, uf: UFParam = None) -> list[VotosRegiao]:
     """Votos de cada candidato nos dois turnos, por UF (sem `uf`) ou por
     município da UF. Share sobre os válidos da região; margem = share do 1º
     colocado menos o do 2º; diferenças são 2º turno menos 1º."""
+    chave = ("regioes", uf) if recorte_existe(con, uf) else None
+    return calculo_limitado(chave, lambda: _votos_regioes(con, uf))
+
+
+def _votos_regioes(con: duckdb.DuckDBPyConnection, uf: str | None) -> list[VotosRegiao]:
     exigir_tabela(con, "mart_votos_municipio")
     params = [uf] if uf else []
     rows = linhas(con, _sql_regioes(uf is not None, "sg_uf = ?" if uf else ""), params * 2)
@@ -155,11 +166,12 @@ def variacao_finalistas(con: Con, uf: UFParam = None) -> VariacaoFinalistas:
     """Como cada finalista variou do 1º para o 2º turno em cada UF (ou em cada
     município da UF): diferença de votos e de share dos válidos, em quantas
     regiões cresceu ou caiu e em quantas ganhou mais votos que o outro."""
-    return calculo_limitado(("variacao", uf), lambda: _variacao_finalistas(con, uf))
+    chave = ("variacao", uf) if recorte_existe(con, uf) else None
+    return calculo_limitado(chave, lambda: _variacao_finalistas(con, uf))
 
 
 def _variacao_finalistas(con: duckdb.DuckDBPyConnection, uf: str | None) -> VariacaoFinalistas:
-    regioes = votos_regioes(con, uf)
+    regioes = _votos_regioes(con, uf)
     fins = con.execute(
         "SELECT nr_votavel, coalesce(nm_urna, nm_votavel), sg_partido FROM dim_votavel "
         "WHERE finalista AND nr_turno = 1 ORDER BY qt_votos_total DESC"
@@ -393,8 +405,10 @@ def comparativo_resumo(
             f"sum(delta_{nr}) FILTER (WHERE {comparavel})::BIGINT AS v{nr}_delta_comp",
         ]
     sql = f"SELECT {', '.join(partes)} FROM mart_comparativo_secao {f.where}"
+    conhecido = recorte_existe(con, uf, municipio, zona)
     (r,) = calculo_limitado(
-        ("resumo", uf, municipio, zona, situacao), lambda: linhas(con, sql, f.params)
+        ("resumo", uf, municipio, zona, situacao) if conhecido else None,
+        lambda: linhas(con, sql, f.params),
     )
     return ResumoComparativo(
         n_secoes=r["n_secoes"],
@@ -428,8 +442,10 @@ def comparativo_origem(
     exigir_tabela(con, "mart_comparativo_secao")
     f = _filtros(uf, municipio, zona, None)
     where = " AND ".join(f.clausulas) if f.clausulas else "TRUE"
+    conhecido = recorte_existe(con, uf, municipio, zona)
     return calculo_limitado(
-        ("origem", uf, municipio, zona), lambda: comparar_turnos(con, where, f.params)
+        ("origem", uf, municipio, zona) if conhecido else None,
+        lambda: comparar_turnos(con, where, f.params),
     )
 
 
@@ -618,14 +634,18 @@ def secoes_com_valor(
         .igual("v.qt_votos", valor)
         .igual("v.sg_uf", uf)
     )
-    itens, total, prox = paginar(
-        con,
-        "v.sg_uf, v.cd_municipio, d.nm_municipio, v.nr_zona, v.nr_secao, v.qt_votos",
-        "fact_votos v JOIN dim_secao d USING (sg_uf, cd_municipio, nr_zona, nr_secao)",
-        f,
-        "v.sg_uf, d.nm_municipio, v.nr_zona, v.nr_secao",
-        limite,
-        cursor,
+    # Junta fact_votos inteira e ordena: entra no teto de cálculo.
+    itens, total, prox = calculo_limitado(
+        None,
+        lambda: paginar(
+            con,
+            "v.sg_uf, v.cd_municipio, d.nm_municipio, v.nr_zona, v.nr_secao, v.qt_votos",
+            "fact_votos v JOIN dim_secao d USING (sg_uf, cd_municipio, nr_zona, nr_secao)",
+            f,
+            "v.sg_uf, d.nm_municipio, v.nr_zona, v.nr_secao",
+            limite,
+            cursor,
+        ),
     )
     return Pagina[SecaoComValor](
         itens=[SecaoComValor.model_validate(i) for i in itens], total=total, proximo_cursor=prox

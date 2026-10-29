@@ -54,6 +54,8 @@ services:
     image: ${REGISTRY:-}escrutinio-web:${TAG:-latest}
     environment:
       API_URL: http://api:8000
+      # Hosts aceitos no POST de laudo (barra DNS rebinding e CSRF).
+      PROXY_HOSTS_PERMITIDOS: ${PROXY_HOSTS_PERMITIDOS:-escrutiniobrasil.com.br,www.escrutiniobrasil.com.br,localhost,127.0.0.1}
     networks:
       - interna
     deploy:
