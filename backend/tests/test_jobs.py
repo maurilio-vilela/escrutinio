@@ -14,11 +14,65 @@ from app.main import create_app
 
 @pytest.fixture()
 def client_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """API servindo a base de fixtures, como `make api-fixtures`."""
     monkeypatch.setenv("ELEICOES_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("ELEICOES_DUCKDB_PATH", str(tmp_path / "api.duckdb"))
+    monkeypatch.setenv(
+        "ELEICOES_DUCKDB_PATH", str(tmp_path / "fixtures" / "2026" / "eleicoes2026_fixtures.duckdb")
+    )
     get_settings.cache_clear()
     yield TestClient(create_app())
     get_settings.cache_clear()
+
+
+def test_job_de_fixtures_nao_toca_a_base_servida(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Servindo dados reais, um job de fixtures grava só na base de fixtures."""
+    import duckdb
+
+    servida = tmp_path / "real.duckdb"
+    con = duckdb.connect(str(servida))
+    con.execute("CREATE TABLE marcador AS SELECT 'tse' AS fonte")
+    con.close()
+    monkeypatch.setenv("ELEICOES_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ELEICOES_DUCKDB_PATH", str(servida))
+    get_settings.cache_clear()
+    try:
+        client = TestClient(create_app())
+        r = client.post("/jobs", json={"tipo": "pipeline", "origem": "fixtures"})
+        assert _esperar(client, r.json()["id"])["status"] == "concluido"
+        con = duckdb.connect(str(servida), read_only=True)
+        assert con.execute("SELECT fonte FROM marcador").fetchone() == ("tse",)
+        con.close()
+        assert get_settings().fixtures_duckdb_path.exists()
+    finally:
+        get_settings.cache_clear()
+
+
+def test_jobs_exigem_token_quando_configurado(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ELEICOES_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ELEICOES_ADMIN_TOKEN", "token-de-teste")
+    get_settings.cache_clear()
+    try:
+        client = TestClient(create_app())
+        corpo = {"tipo": "etl", "origem": "fixtures"}
+        assert client.post("/jobs", json=corpo).status_code == 403
+        assert client.post("/jobs", json=corpo, headers={"x-admin-token": "x"}).status_code == 403
+        r = client.post("/jobs", json=corpo, headers={"x-admin-token": "token-de-teste"})
+        assert r.status_code == 202
+        _esperar(client, r.json()["id"])
+    finally:
+        get_settings.cache_clear()
+
+
+def test_host_desconhecido_recusado(client_tmp: TestClient) -> None:
+    """DNS rebinding: um host de fora da lista não chega a nenhuma rota."""
+    r = client_tmp.post(
+        "/jobs", json={"tipo": "etl", "origem": "fixtures"}, headers={"host": "evil.example:8000"}
+    )
+    assert r.status_code == 400
 
 
 def _esperar(client: TestClient, job_id: str, limite_s: float = 120) -> dict[str, object]:

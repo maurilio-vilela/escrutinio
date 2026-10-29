@@ -12,7 +12,7 @@ import sqlite3
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -44,8 +44,17 @@ _RESUMO = (
 )
 
 
+# Duração máxima de uma geração: 2 tentativas x 3 chamadas x 600 s, com folga.
+# Uma linha "gerando" mais velha que isso é de um processo que morreu.
+GERACAO_MAX = timedelta(hours=1)
+
+
 def _agora() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _limite_geracao() -> str:
+    return (datetime.now(UTC) - GERACAO_MAX).isoformat(timespec="seconds")
 
 
 class RepositorioLaudos:
@@ -126,6 +135,41 @@ class RepositorioLaudos:
                 "UPDATE laudos SET status = 'erro', concluido_em = ?, erro = ? WHERE id = ?",
                 [_agora(), erro, laudo_id],
             )
+
+    def existente(self, escopo: dict[str, Any], execucao_id: str) -> dict[str, Any] | None:
+        """Laudo em geração, ou pronto e com os números conferidos, para o mesmo
+        escopo e a mesma execução. Um laudo reprovado na conferência não bloqueia
+        uma nova tentativa."""
+        with self._con() as con:
+            r = con.execute(
+                f"SELECT {_RESUMO} FROM laudos WHERE escopo = ? AND execucao_id = ? "
+                "AND ((status = 'gerando' AND criado_em >= ?) OR (status = 'concluido' "
+                "AND json_extract(grounding, '$.aprovado') = 1)) "
+                "ORDER BY criado_em DESC LIMIT 1",
+                [json.dumps(escopo), execucao_id, _limite_geracao()],
+            ).fetchone()
+        return _decodificar(dict(r)) if r else None
+
+    def reconciliar_orfaos(self) -> int:
+        """Marca como erro as linhas "gerando" mais velhas que GERACAO_MAX, de
+        gerações cujo processo morreu. Linhas recentes podem ser de outro
+        processo vivo (o CLI) e ficam."""
+        with self._con() as con:
+            cur = con.execute(
+                "UPDATE laudos SET status = 'erro', concluido_em = ?, "
+                "erro = 'Geração interrompida. Tente novamente.' "
+                "WHERE status = 'gerando' AND criado_em < ?",
+                [_agora(), _limite_geracao()],
+            )
+            return int(cur.rowcount)
+
+    def criados_desde(self, desde: datetime) -> int:
+        with self._con() as con:
+            r = con.execute(
+                "SELECT count(*) FROM laudos WHERE criado_em >= ?",
+                [desde.isoformat(timespec="seconds")],
+            ).fetchone()
+        return int(r[0]) if r else 0
 
     def obter(self, laudo_id: str) -> dict[str, Any] | None:
         with self._con() as con:

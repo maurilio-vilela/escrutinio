@@ -23,7 +23,7 @@ Disco no servidor:
 ```bash
 docker swarm init --advertise-addr 127.0.0.1    # uma vez; desfaz com: docker swarm leave --force
 make stack-build                                # imagens escrutinio-api e escrutinio-web
-make stack-deploy WEB_PORT=3050                 # usa ./data e cria o segredo a partir do .env
+make stack-deploy PUBLICACAO=porta WEB_PORT=3050   # usa ./data e cria o segredo a partir do .env
 make stack-ps                                   # serviços 1/1 e containers "healthy"
 make filtros API_PORT=3050/api WEB_PORT=3050    # todos os filtros, via proxy do site
 make stack-rm                                   # remove a stack (dados e segredo ficam)
@@ -48,9 +48,18 @@ Sem `ESCRUTINIO_DADOS`, a stack usa a pasta `data/` do projeto.
    ```bash
    read -rs CHAVE && printf '%s' "$CHAVE" | docker secret create escrutinio_anthropic_api_key -
    ```
-4. **Implantar:**
+4. **Cloudflare Tunnel.**
+   - No painel Zero Trust da Cloudflare, crie um túnel e copie o token.
+   - Ainda no painel, aponte o hostname `escrutiniobrasil.com.br` para
+     `http://web:3000`.
+   - Na VPS, guarde o token como segredo:
+     ```bash
+     read -rs TOKEN && printf '%s' "$TOKEN" | docker secret create escrutinio_cloudflared_token -
+     ```
+5. **Implantar.** Com o segredo do túnel criado, `PUBLICACAO=tunnel` é o
+   padrão. Nenhuma porta fica aberta no servidor.
    ```bash
-   make stack-deploy ESCRUTINIO_DADOS=/srv/escrutinio/data WEB_PORT=3000 TAG=1.8.0
+   make stack-deploy ESCRUTINIO_DADOS=/srv/escrutinio/data TAG=1.10.0
    ```
    O comando espera os serviços ficarem saudáveis. Se a versão nova falhar,
    o Swarm volta à anterior.
@@ -76,8 +85,31 @@ dela, com duas opções:
 
 A escolha fica para o momento da publicação.
 
-## Pendente antes de publicar
+## Segurança em produção (ADR-019)
 
-**Geração de laudos aberta ao público.** Hoje qualquer visitante pode pedir
-um laudo, e cada laudo consome crédito da chave. Decidir entre limitar por
-visitante ou deixar a geração só para o responsável.
+- **Rotas de operação:** sem `/jobs` e sem documentação da API.
+- **Laudo:** só o administrador gera.
+  ```bash
+  make stack-laudo                              # laudo do Brasil
+  make stack-laudo ARGS="--nivel uf --uf SP"    # laudo de uma UF
+  ```
+- **Abrir a geração ao público:** defina `ELEICOES_LAUDO_PUBLICO=true` no
+  serviço `api`. Continua valendo um laudo por vez e no máximo 20 por dia.
+- **Limite por visitante no proxy:** o `stack.tunnel.yml` define
+  `PROXY_CONFIA_CLOUDFLARE=1`, então o IP vem da Cloudflare. No modo porta não
+  há identidade confiável; dá para usar um teto global com
+  `PROXY_LIMITE_GLOBAL_POR_MINUTO` ou pôr um proxy que reescreva
+  `X-Forwarded-For` e definir `PROXY_CONFIA_XFF=1`.
+- **Na Cloudflare:**
+  - regra de rate limiting para **todas** as rotas do site, por exemplo 300
+    pedidos por minuto por IP. As páginas também consultam a API, sem passar
+    pelo limite do `/api/*`;
+  - modo "Always Use HTTPS".
+- **Chave da Anthropic:** se ela já esteve num arquivo versionado, troque-a
+  no console e recrie o segredo:
+  ```bash
+  docker secret rm escrutinio_anthropic_api_key   # com a stack removida
+  ```
+  Depois rode `make stack-deploy` de novo.
+- **Antes de qualquer `git push`:** limpe o `.env~` do histórico
+  (`git filter-repo --path .env~ --invert-paths`).

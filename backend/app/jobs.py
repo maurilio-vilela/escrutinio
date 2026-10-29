@@ -89,7 +89,9 @@ class GerenciadorJobs:
 
     def iniciar(self, tipo: TipoJob, origem: OrigemJob) -> Job:
         s = get_settings()
-        comandos = etapas(tipo, origem, s.duckdb_path)  # valida antes de reservar
+        # Um job de dados sintéticos nunca grava na base servida como dados reais.
+        banco = s.fixtures_duckdb_path if origem == "fixtures" else s.duckdb_path
+        comandos = etapas(tipo, origem, banco)  # valida antes de reservar
         with self._lock:
             if self._ativo is not None:
                 raise JobEmAndamento(self._ativo)

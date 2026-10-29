@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Implanta o Escrutínio no Docker Swarm deste nó (ver docs/DEPLOY.md).
 #
-#   ESCRUTINIO_DADOS=/srv/escrutinio/data WEB_PORT=3000 deploy/implantar.sh
+#   ESCRUTINIO_DADOS=/srv/escrutinio/data PUBLICACAO=tunnel deploy/implantar.sh
+#   ESCRUTINIO_DADOS=$PWD/data PUBLICACAO=porta WEB_PORT=3050 deploy/implantar.sh
 #
 # Confere o modo Swarm, a pasta de dados e as imagens; cria o segredo da chave
 # do laudo a partir de ANTHROPIC_API_KEY (ambiente ou .env) se ele não existir;
@@ -42,7 +43,27 @@ if ! docker secret inspect "$SEGREDO" >/dev/null 2>&1; then
     echo "segredo $SEGREDO criado."
 fi
 
+# Como o site chega à internet: tunnel (padrão quando o segredo do túnel existe)
+# ou porta (validação local).
+if [ -z "${PUBLICACAO:-}" ]; then
+    if docker secret inspect escrutinio_cloudflared_token >/dev/null 2>&1; then
+        PUBLICACAO=tunnel
+    else
+        PUBLICACAO=porta
+    fi
+fi
+case "$PUBLICACAO" in
+    tunnel)
+        docker secret inspect escrutinio_cloudflared_token >/dev/null 2>&1 \
+            || erro "crie o segredo escrutinio_cloudflared_token com o token do túnel (docs/DEPLOY.md)."
+        extra="$RAIZ/deploy/stack.tunnel.yml" ;;
+    porta)
+        echo "aviso: site publicado na porta $WEB_PORT de todas as interfaces. Em produção use PUBLICACAO=tunnel."
+        extra="$RAIZ/deploy/stack.porta.yml" ;;
+    *) erro "PUBLICACAO deve ser tunnel ou porta." ;;
+esac
+
 opcoes=(--detach=false --prune)
 [ -n "$REGISTRY" ] && opcoes+=(--with-registry-auth)
-docker stack deploy "${opcoes[@]}" -c "$RAIZ/deploy/stack.yml" "$STACK"
+docker stack deploy "${opcoes[@]}" -c "$RAIZ/deploy/stack.yml" -c "$extra" "$STACK"
 docker stack services "$STACK"

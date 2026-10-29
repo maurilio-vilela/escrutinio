@@ -2,12 +2,14 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 PROJECT_DIR = BACKEND_DIR.parent
+SEGREDO_CHAVE = Path("/run/secrets/anthropic_api_key")
 
 
 class Settings(BaseSettings):
@@ -17,7 +19,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    ambiente: str = "dev"
+    # Só estes dois valores: um nome errado ("production") falha na subida em vez
+    # de deixar a API aberta como em desenvolvimento.
+    ambiente: Literal["dev", "producao"] = "dev"
     data_dir: Path = PROJECT_DIR / "data"
     duckdb_path: Path = PROJECT_DIR / "data" / "eleicoes2026.duckdb"
     ano: int = 2026
@@ -43,6 +47,29 @@ class Settings(BaseSettings):
     llm_max_tokens: int = 16000
     llm_top_n: int = 10
     anthropic_api_key: str | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
+
+    # Segurança em produção (`ambiente = "producao"`, ver docs/DEPLOY.md):
+    # - sem rotas de processamento (/jobs) nem documentação da API;
+    # - laudo só com o token de administrador, a não ser que `laudo_publico`;
+    # - em qualquer ambiente: um laudo por vez e no máximo `laudos_por_dia`.
+    admin_token: str | None = None
+    # Nomes de host aceitos pela API (barra DNS rebinding contra a API local).
+    # "api" é o nome do serviço na rede do Docker; "testserver", o dos testes.
+    hosts_permitidos: list[str] = ["localhost", "127.0.0.1", "::1", "api", "testserver"]
+    laudo_publico: bool = False
+    laudos_por_dia: int = 20
+
+    @property
+    def producao(self) -> bool:
+        return self.ambiente == "producao"
+
+    @model_validator(mode="after")
+    def _chave_do_segredo(self) -> Self:
+        # No Docker Swarm a chave chega como segredo (arquivo), inclusive para
+        # comandos rodados com `docker exec`, que não passam pelo entrypoint.
+        if not self.anthropic_api_key and SEGREDO_CHAVE.is_file():
+            self.anthropic_api_key = SEGREDO_CHAVE.read_text(encoding="utf-8").strip() or None
+        return self
 
     # Capa e folha de rosto do laudo em PDF (ABNT): quem assina e onde.
     relatorio_responsavel: str = "Escrutínio — Auditoria das Eleições Presidenciais 2026"

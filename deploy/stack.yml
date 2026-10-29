@@ -4,12 +4,14 @@
 # variáveis abaixo. O `docker stack deploy` não lê o .env: tudo vem do ambiente.
 #   ESCRUTINIO_DADOS  pasta absoluta no nó com eleicoes2026.duckdb, geo/ e
 #                     laudos.sqlite3 (obrigatória)
-#   WEB_PORT          porta publicada do site (padrão 3000)
 #   TAG, REGISTRY     versão e registro das imagens (padrão: latest, local)
 #   HOST_UID/GID      dono dos arquivos gravados em ESCRUTINIO_DADOS
 #
-# Só o site é publicado. A API fica na rede interna e o navegador a alcança
-# pelo proxy do Next (/api/...).
+# Nenhuma porta é publicada aqui. O site chega à internet por um dos arquivos
+# complementares, escolhido por `PUBLICACAO` em deploy/implantar.sh:
+#   stack.tunnel.yml  Cloudflare Tunnel na rede interna, sem porta aberta (produção)
+#   stack.porta.yml   porta WEB_PORT em todas as interfaces (validação local)
+# A API fica sempre na rede interna; o navegador a alcança pelo proxy do Next.
 
 services:
   api:
@@ -52,11 +54,6 @@ services:
     image: ${REGISTRY:-}escrutinio-web:${TAG:-latest}
     environment:
       API_URL: http://api:8000
-    ports:
-      - target: 3000
-        published: ${WEB_PORT:-3000}
-        protocol: tcp
-        mode: ingress
     networks:
       - interna
     deploy:

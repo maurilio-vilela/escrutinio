@@ -1,0 +1,31 @@
+# Cloudflare Tunnel: o cloudflared abre uma conexão de saída para a Cloudflare
+# e entrega o tráfego ao site pela rede interna. Nenhuma porta fica aberta no
+# servidor. O token do túnel vem do segredo escrutinio_cloudflared_token; no
+# painel da Cloudflare, o hostname público aponta para http://web:3000.
+services:
+  web:
+    environment:
+      # Atrás do túnel, CF-Connecting-IP é escrito pela Cloudflare: o proxy do
+      # site pode usá-lo como identidade do visitante no limite por minuto.
+      PROXY_CONFIA_CLOUDFLARE: "1"
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.0
+    command: tunnel --no-autoupdate run --token-file /run/secrets/cloudflared_token
+    secrets:
+      - source: escrutinio_cloudflared_token
+        target: cloudflared_token
+    networks:
+      - interna
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        limits:
+          memory: 128M
+
+secrets:
+  escrutinio_cloudflared_token:
+    external: true

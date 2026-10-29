@@ -19,7 +19,8 @@ NivelEscopo = Literal["brasil", "uf", "municipio", "zona"]
 
 class Escopo(BaseModel):
     nivel: NivelEscopo = "brasil"
-    sg_uf: str | None = None
+    # Validada aqui: filtro_escopo interpola a UF no SQL.
+    sg_uf: str | None = Field(None, pattern="^[A-Z]{2}$")
     cd_municipio: int | None = None
     nr_zona: int | None = None
     descricao: str = "Brasil"

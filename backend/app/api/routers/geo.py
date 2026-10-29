@@ -47,6 +47,8 @@ def malha_municipios(
             [uf],
         ).fetchall()
     }
+    if not nomes:  # UF fora da base: não busca nada no IBGE
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="UF não encontrada.")
     try:
         return fonte.municipios(uf, nomes)
     except ErroGeo as e:

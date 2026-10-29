@@ -7,7 +7,7 @@ UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 PRECOMMIT ?= $(shell command -v pre-commit 2>/dev/null || echo $(HOME)/.local/bin/pre-commit)
 export PATH := $(HOME)/.local/bin:$(PATH)
 
-.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures laudo e2e stack-build stack-deploy stack-ps stack-logs stack-rm
+.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures laudo e2e stack-build stack-deploy stack-ps stack-logs stack-rm stack-laudo
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -106,7 +106,7 @@ stack-build: ## Gera as imagens de produção escrutinio-api e escrutinio-web (T
 	docker build -t escrutinio-api:$(TAG) backend
 	docker build -t escrutinio-web:$(TAG) frontend
 
-stack-deploy: ## Implanta no Docker Swarm. Ex.: make stack-deploy ESCRUTINIO_DADOS=/srv/escrutinio/data WEB_PORT=3000
+stack-deploy: ## Implanta no Docker Swarm. Produção: PUBLICACAO=tunnel ESCRUTINIO_DADOS=/srv/escrutinio/data; local: PUBLICACAO=porta WEB_PORT=3050
 	STACK=$(STACK) TAG=$(TAG) WEB_PORT=$(WEB_PORT) ./deploy/implantar.sh
 
 stack-ps: ## Situação dos serviços e containers da stack
@@ -116,6 +116,9 @@ stack-ps: ## Situação dos serviços e containers da stack
 stack-logs: ## Logs da API e do site na stack
 	docker service logs --tail 100 $(STACK)_api
 	docker service logs --tail 100 $(STACK)_web
+
+stack-laudo: ## Gera um laudo dentro da stack (só o administrador). Ex.: make stack-laudo ARGS="--nivel uf --uf SP"
+	docker exec $$(docker ps -q -f name=$(STACK)_api | head -1) python scripts/gerar_laudo.py $(ARGS)
 
 stack-rm: ## Remove a stack (dados e segredo ficam)
 	docker stack rm $(STACK)

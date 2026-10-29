@@ -36,6 +36,7 @@ def meta() -> Meta:
         banco_disponivel=s.duckdb_path.exists(),
         ano=s.ano,
         ressalva=RESSALVA,
+        geracao_laudo_aberta=not s.producao or s.laudo_publico,
     )
     if not base.banco_disponivel:
         return base

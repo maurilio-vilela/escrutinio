@@ -24,7 +24,7 @@ from pathlib import Path
 
 import duckdb
 
-from app.etl.carga_raw import _col, _fonte_csv, validar_cabecalho
+from app.etl.carga_raw import _col, _fonte_csv, conferir_tamanho, validar_cabecalho
 
 log = logging.getLogger(__name__)
 
@@ -137,8 +137,9 @@ def carregar_bu(con: duckdb.DuckDBPyConnection, pasta: Path) -> dict[str, int]:
     with tempfile.TemporaryDirectory(dir=pasta) as tmp:
         for z in zips:
             with zipfile.ZipFile(z) as arq:
-                membros = [m for m in arq.namelist() if m.lower().endswith(".csv")]
+                membros = [i for i in arq.infolist() if i.filename.lower().endswith(".csv")]
                 for m in membros:
+                    conferir_tamanho(m, z.name)
                     alvo = Path(arq.extract(m, tmp))
                     try:
                         n = carregar_bu_csv(con, alvo, z.name)

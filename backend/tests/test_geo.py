@@ -71,7 +71,7 @@ def test_cache_dispensa_rede(tmp_path: Path) -> None:
         tmp_path, httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
     )
     assert sem_rede.ufs()["features"][0]["properties"]["sg_uf"] == "RR"
-    with pytest.raises(ErroGeo, match="IBGE"):
+    with pytest.raises(ErroGeo, match="indisponível"):
         sem_rede.municipios("SP", {})
 
 

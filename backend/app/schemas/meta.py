@@ -40,3 +40,4 @@ class Meta(BaseModel):
     ultima_execucao: ExecucaoInfo | None = None
     reconciliacao: dict[str, int] = {}
     ressalva: str
+    geracao_laudo_aberta: bool = True

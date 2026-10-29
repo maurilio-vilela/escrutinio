@@ -20,9 +20,10 @@ export const metadata: Metadata = { title: "Laudos" };
 export const dynamic = "force-dynamic";
 
 export default async function PaginaLaudos() {
-  const [laudos, ufs] = await Promise.all([
+  const [laudos, ufs, meta] = await Promise.all([
     tentar(api.laudos()),
     tentar(api.ufs()),
+    tentar(api.meta()),
   ]);
   const gerando = laudos.ok && laudos.dados.some((l) => l.status === "gerando");
   return (
@@ -118,13 +119,15 @@ export default async function PaginaLaudos() {
         </section>
       </ComoFunciona>
 
-      <Painel
-        titulo="Novo laudo"
-        className="mb-6"
-        explicacao="Escolha o recorte (Brasil, UF, município ou zona) e gere um laudo: um texto que explica, em linguagem simples, os resultados estatísticos daquele recorte. A geração pode levar alguns minutos."
-      >
-        <FormLaudo ufs={ufs.ok ? ufs.dados : []} />
-      </Painel>
+      {meta.ok && meta.dados.geracao_laudo_aberta && (
+        <Painel
+          titulo="Novo laudo"
+          className="mb-6"
+          explicacao="Escolha o recorte (Brasil, UF, município ou zona) e gere um laudo: um texto que explica, em linguagem simples, os resultados estatísticos daquele recorte. A geração pode levar alguns minutos."
+        >
+          <FormLaudo ufs={ufs.ok ? ufs.dados : []} />
+        </Painel>
+      )}
 
       <Painel
         titulo="Laudos gerados"

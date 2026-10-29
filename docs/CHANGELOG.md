@@ -2,6 +2,60 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.10.0] - 2026-10-29
+
+### Segurança (ADR-019, T37)
+- `/jobs` e a documentação da API não existem em produção. O proxy do site
+  só repassa leituras e `POST /laudos`.
+- **Laudo em produção:** só o administrador gera (`make stack-laudo`), a não
+  ser que `ELEICOES_LAUDO_PUBLICO=true`. Em qualquer ambiente:
+  - um laudo por vez;
+  - limite diário;
+  - reaproveita o laudo aprovado do mesmo escopo e execução;
+  - erros genéricos ao público.
+- **Proxy:** corpo de até 4 KB, sem `.`/`..` e limite de 240 pedidos por
+  minuto por visitante.
+- **Rotas pesadas:** CSV, relatório e PDF com teto de concorrência. O PDF é
+  gerado uma vez, sem buscar recursos externos e sem HTML cru. O CSV sai com
+  cache de uma hora.
+- **Mapas:** UF fora da base não busca no IBGE.
+- **Cabeçalhos:** CSP, HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy`
+  e `Permissions-Policy`; sem `X-Powered-By`.
+- **Publicação:** a stack não publica porta; produção usa Cloudflare Tunnel
+  (`stack.tunnel.yml`).
+- **Segredos no git:** o `.env~`, com a chave, saiu do git e o `.gitignore`
+  cobre `.env.*` e `*~`.
+
+### Segurança, segunda rodada: auditoria `security-audit` da Cloudflare
+- **Exportação CSV:** não vaza mais um descritor de arquivo por pedido (antes
+  derrubava as rotas de dados com `/health` verde) e neutraliza fórmulas de
+  planilha.
+- **Proxy do site:**
+  - lê no máximo 4 KB do corpo, mesmo sem `content-length`;
+  - só usa o IP do visitante quando a Cloudflare o escreveu
+    (`PROXY_CONFIA_CLOUDFLARE`).
+- **Boletim de Urna:** o SHA-512 é conferido antes de o zip ganhar o nome
+  final; arquivo reprovado é apagado e SHA-512 ausente é erro.
+- **Jobs:**
+  - um job de fixtures não sobrescreve mais a base servida;
+  - `/jobs` exige o token de administrador quando ele está configurado;
+  - a API recusa hosts desconhecidos;
+  - `ELEICOES_AMBIENTE` só aceita `dev` ou `producao`.
+- **Laudo:**
+  - os limites são checados antes de montar o relatório;
+  - uma linha órfã em "gerando" deixa de bloquear o recorte;
+  - o CLI marca erro quando falha.
+- **Agregados das páginas:** cache por execução e teto de cálculo
+  simultâneo.
+- **PDF:** um laudo com imagem não dá mais erro 500; imagens e links
+  não-web saem.
+- **Compose:** publica só em `127.0.0.1`.
+- **Ajustes menores:**
+  - cursor gigante devolve 400;
+  - o cache de mapas é gravado de forma atômica;
+  - teto de tamanho ao descompactar;
+  - hook de pre-commit contra chaves.
+
 ## [1.9.0] - 2026-10-29
 
 ### Adicionado
