@@ -12,6 +12,7 @@ const ITENS = [
   { href: "/deltas", rotulo: "Variações entre turnos" },
   { href: "/comparativo", rotulo: "Comparativo entre turnos" },
   { href: "/urnas", rotulo: "Horário e biometria" },
+  { href: "/verificacoes", rotulo: "Verificações" },
   { href: "/mapa", rotulo: "Mapa" },
   { href: "/laudos", rotulo: "Laudos" },
 ];

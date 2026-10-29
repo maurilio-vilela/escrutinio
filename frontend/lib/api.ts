@@ -8,6 +8,7 @@
 import type {
   BenfordItem,
   BiometriaSecao,
+  Checagem,
   Candidato,
   ComparativoSecao,
   ComparativoTurnos,
@@ -29,6 +30,8 @@ import type {
   SecaoComValor,
   UF,
   UrnasResumo,
+  ResumoVerificacao,
+  VerificacaoAlarme,
   VariacaoFinalistas,
   VotosRegiao,
 } from "./tipos";
@@ -168,6 +171,16 @@ export const api = {
   laudo: (id: string) => apiGet<Laudo>(`laudos/${encodeURIComponent(id)}`),
   votosRegioes: (uf?: string) => apiGet<VotosRegiao[]>("votos/regioes", { uf }),
   urnasResumo: () => apiGet<UrnasResumo>("urnas/resumo"),
+  verificacoes: (p: Params) =>
+    apiGet<Pagina<VerificacaoAlarme>>("verificacoes", p),
+  verificacoesResumo: () =>
+    apiGet<{ modulo: string; resumo: ResumoVerificacao; alarmes: number }[]>(
+      "verificacoes/resumo",
+    ),
+  verificacoesSecao: (uf: string, mun: number, zona: number, secao: number) =>
+    apiGet<{ resumo: ResumoVerificacao; checagens: Checagem[] }>(
+      `verificacoes/secao/${uf}/${mun}/${zona}/${secao}`,
+    ),
   biometriaSecoes: (p: Params) =>
     apiGet<Pagina<BiometriaSecao>>("urnas/biometria/secoes", p),
   variacaoFinalistas: (uf?: string) =>

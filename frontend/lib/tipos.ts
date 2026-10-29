@@ -641,3 +641,27 @@ export interface BiometriaSecao {
   p_value: number;
   q_value: number;
 }
+
+// ------------------------------------------------ verificações automáticas (T34)
+export type StatusChecagem = "confere" | "explica" | "atencao" | "manual";
+export type ResumoVerificacao =
+  "atencao" | "possivel_explicacao" | "sem_explicacao_nos_dados";
+
+export interface Checagem {
+  codigo: string;
+  titulo: string;
+  status: StatusChecagem;
+  detalhe: string;
+}
+
+export interface VerificacaoAlarme {
+  modulo: "variacao" | "salto_zero" | "biometria" | "repeticao" | "digitos";
+  alarme_id: string;
+  sg_uf: string;
+  cd_municipio: number | null;
+  nm_municipio: string | null;
+  nr_zona: number | null;
+  nr_secao: number | null;
+  resumo: ResumoVerificacao;
+  checagens: Checagem[];
+}

@@ -12,6 +12,7 @@ import {
   th,
   thNum,
 } from "@/components/ui";
+import { ListaChecagens, SeloResumo } from "@/components/checagens";
 import { api, tentar } from "@/lib/api";
 import { nomeCurto, numero, pct, pValor, z } from "@/lib/formato";
 
@@ -24,7 +25,16 @@ export default async function DetalheRepeticao({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const r = await tentar(api.repeticao(decodeURIComponent(id)));
+  const [r, verif] = await Promise.all([
+    tentar(api.repeticao(decodeURIComponent(id))),
+    tentar(
+      api.verificacoes({
+        modulo: "repeticao",
+        alarme_id: decodeURIComponent(id),
+      }),
+    ),
+  ]);
+  const v = verif.ok ? verif.dados.itens[0] : undefined;
   if (!r.ok) return <Erro mensagem={r.erro} />;
   const c = r.dados;
   const barras = [
@@ -137,6 +147,17 @@ export default async function DetalheRepeticao({
           />
         </Painel>
       </div>
+
+      {v && (
+        <Painel
+          titulo="Verificações automáticas"
+          className="mt-6"
+          acao={<SeloResumo r={v.resumo} />}
+          explicacao="O que o sistema já conferiu sobre este agrupamento: em quantos locais de votação as seções estão, se há locais de perfil próprio e se os boletins de urna batem com o arquivo publicado."
+        >
+          <ListaChecagens checagens={v.checagens} />
+        </Painel>
+      )}
 
       <Painel
         titulo={`Seções do cluster · ${locais} ${locais === 1 ? "local" : "locais"} de votação`}

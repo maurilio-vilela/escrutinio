@@ -75,6 +75,7 @@ contem "$A/filtros/candidatos?turno=2" '"sg_partido":"PFA"' "partidos das candid
 contem "$A/votos/variacao-finalistas" '"regioes_maior_ganho_votos"' "variação dos finalistas por UF"
 contem "$A/urnas/resumo" '"disponivel":true' "boletim de urna carregado"
 contem "$A/urnas/biometria/secoes" '"total":5' "biometria plantada A8 na API"
+contem "$A/verificacoes?modulo=salto_zero" 'Ninguém votou na seção' "verificação explica o salto A4"
 CODIGO=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$A/laudos" -H 'content-type: application/json' -d '{"nivel":"brasil"}')
 [ "$CODIGO" = "503" ] && ok "laudo sem chave responde 503" || falha "laudo sem chave respondeu $CODIGO"
 
@@ -97,6 +98,7 @@ contem "$W/laudos" "Novo laudo" "página de laudos"
 contem "$W/mapa/votos" "Disputa entre os finalistas" "mapa de votos"
 contem "$W/mapa/votos" "como cada finalista variou" "painel de variação dos finalistas"
 contem "$W/urnas" "As seções que fecharam tarde votaram diferente" "página de horário e biometria"
+contem "$W/verificacoes" "Verificações automáticas" "página de verificações"
 contem "$W/comparativo" "De onde vieram os votos acrescidos" "comparativo entre turnos"
 contem "$W/repeticoes/nacional" "128" "repetição nacional A7 no dashboard"
 contem "$W/api/comparativo/secoes.csv?uf=AC" "Abstenções diferença" "exportação CSV pelo proxy"

@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.7.0] - 2026-10-29
+
+### Adicionado
+- Verificações automáticas de cada alarme (ADR-016, T34): boletim de urna ×
+  arquivo publicado, voto a voto por candidato; local de votação e locais de
+  perfil próprio; aptos (com tolerância e remanejamento no local); agregação
+  oficial; boletim ausente; horário e tipo de urna; integridade dos arquivos.
+- Página "Verificações", painéis na ficha da seção e no detalhe das
+  repetições; rotas `/verificacoes/*`.
+- Contrato do relatório 1.4 (`verificacoes` e `integridade`): o laudo diz o
+  que já foi conferido e lista nos próximos passos só o que falta.
+- Votos por candidato do Boletim de Urna (`raw_bu_votos`).
+
 ## [1.6.0] - 2026-10-29
 
 ### Adicionado

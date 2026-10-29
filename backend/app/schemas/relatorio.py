@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-VERSAO_CONTRATO = "1.3"
+VERSAO_CONTRATO = "1.4"
 
 NivelEscopo = Literal["brasil", "uf", "municipio", "zona"]
 
@@ -272,6 +272,21 @@ class UrnasRelatorio(BaseModel):
     ressalvas: list[str]
 
 
+class Checagem(BaseModel):
+    titulo: str
+    status: Literal["confere", "explica", "atencao", "manual"]
+    detalhe: str
+
+
+class VerificacaoAlarme(BaseModel):
+    """Checagens automáticas feitas num alarme com os dados do sistema."""
+
+    modulo: str
+    local: str
+    resumo: Literal["atencao", "possivel_explicacao", "sem_explicacao_nos_dados"]
+    checagens: list[Checagem]
+
+
 class RelatorioAnomalias(BaseModel):
     versao_contrato: str = VERSAO_CONTRATO
     gerado_em: datetime
@@ -283,6 +298,8 @@ class RelatorioAnomalias(BaseModel):
     deltas: list[AnomaliaDelta]
     repeticoes_nacionais: RepeticoesNacionais | None = None
     urnas: UrnasRelatorio | None = None
+    verificacoes: list[VerificacaoAlarme] | None = None
+    integridade: str | None = None
     comparativo_turnos: ComparativoTurnos | None = None
     ressalvas: list[str]
     metodologia: dict[str, str]

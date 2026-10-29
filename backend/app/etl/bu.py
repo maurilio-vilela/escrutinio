@@ -39,11 +39,19 @@ BU_OBRIGATORIAS = frozenset(
         "QT_APTOS",
         "QT_COMPARECIMENTO",
         "QT_VOTOS",
+        "NR_VOTAVEL",
         "DT_ABERTURA",
         "DT_ENCERRAMENTO",
         "QT_ELEI_BIOM_SEM_HABILITACAO",
     }
 )
+
+_DDL_VOTOS = """
+CREATE TABLE IF NOT EXISTS raw_bu_votos (
+    nr_turno TINYINT, sg_uf VARCHAR, cd_municipio INTEGER, nr_zona INTEGER,
+    nr_secao INTEGER, nr_votavel INTEGER, qt_votos INTEGER
+)
+"""
 
 _DDL = """
 CREATE TABLE IF NOT EXISTS raw_bu_secao (
@@ -98,6 +106,19 @@ def carregar_bu_csv(con: duckdb.DuckDBPyConnection, csv_path: Path, arquivo: str
         """,
         [arquivo],
     )
+    # Votos de cada votável no BU, para conferir com o arquivo de votação.
+    con.execute(_DDL_VOTOS)
+    con.execute(
+        f"""
+        INSERT INTO raw_bu_votos
+        SELECT TRY_CAST(NR_TURNO AS TINYINT), TRIM(SG_UF), TRY_CAST(CD_MUNICIPIO AS INTEGER),
+               TRY_CAST(NR_ZONA AS INTEGER), TRY_CAST(NR_SECAO AS INTEGER),
+               TRY_CAST(NR_VOTAVEL AS INTEGER), sum(TRY_CAST(QT_VOTOS AS INTEGER))::INTEGER
+        FROM {fonte}
+        WHERE TRY_CAST(CD_CARGO_PERGUNTA AS INTEGER) = 1
+        GROUP BY 1, 2, 3, 4, 5, 6
+        """
+    )
     depois = con.execute("SELECT count(*) FROM raw_bu_secao").fetchone()
     return int((depois or (0,))[0]) - int((antes or (0,))[0])
 
@@ -105,7 +126,9 @@ def carregar_bu_csv(con: duckdb.DuckDBPyConnection, csv_path: Path, arquivo: str
 def carregar_bu(con: duckdb.DuckDBPyConnection, pasta: Path) -> dict[str, int]:
     """Carrega todos os zips de `pasta` (bweb_*.zip). Recria a tabela."""
     con.execute("DROP TABLE IF EXISTS raw_bu_secao")
+    con.execute("DROP TABLE IF EXISTS raw_bu_votos")
     con.execute(_DDL)
+    con.execute(_DDL_VOTOS)
     zips = sorted(pasta.glob("bweb_*.zip"))
     if not zips:
         log.warning("Nenhum Boletim de Urna em %s", pasta)

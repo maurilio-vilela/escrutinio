@@ -17,6 +17,7 @@ from app.schemas.relatorio import (
     AnomaliaDelta,
     AnomaliaDigitos,
     AnomaliaRepeticao,
+    Checagem,
     Escopo,
     Execucao,
     RelatorioAnomalias,
@@ -25,6 +26,7 @@ from app.schemas.relatorio import (
     Resumo,
     ResumoModulo,
     SecaoRef,
+    VerificacaoAlarme,
 )
 from app.stats.benford import calcular_benford
 from app.stats.common import formatar_p, raridade_texto
@@ -36,6 +38,7 @@ from app.stats.repeticoes_nacionais import (
 )
 from app.stats.transferencia import comparar_turnos
 from app.stats.urnas import ParametrosUrnas, calcular_urnas, montar_urnas
+from app.stats.verificacoes import calcular_verificacoes
 
 log = logging.getLogger(__name__)
 
@@ -139,6 +142,9 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
     p_urn = ParametrosUrnas(alfa=s.deltas_alfa)
     cont_urnas = calcular_urnas(con, p_urn, exec_id)
     tempos["urnas"] = time.perf_counter() - t
+    t = time.perf_counter()
+    cont_verif = calcular_verificacoes(con, exec_id)
+    tempos["verificacoes"] = time.perf_counter() - t
     fim = datetime.now(UTC).replace(tzinfo=None)
 
     parametros = {
@@ -159,6 +165,7 @@ def executar(con: duckdb.DuckDBPyConnection, s: Settings) -> str:
         "deltas": _um(con, "SELECT count(*) FROM res_deltas WHERE anomalia"),
     }
     contagens.update(cont_urnas)
+    contagens.update(cont_verif)
     con.execute(
         """CREATE TABLE IF NOT EXISTS res_execucoes (
             id VARCHAR PRIMARY KEY, fonte VARCHAR, ano SMALLINT, iniciada_em TIMESTAMP,
@@ -447,6 +454,52 @@ def _repeticoes_nacionais(con: duckdb.DuckDBPyConnection, top: int) -> Repeticoe
     )
 
 
+NOMES_MODULO = {
+    "variacao": "variação entre turnos",
+    "salto_zero": "salto a partir de zero",
+    "biometria": "liberação sem biometria",
+    "repeticao": "repetição de votos",
+    "digitos": "último dígito",
+}
+
+
+def _verificacoes(
+    con: duckdb.DuckDBPyConnection, e: Escopo, top: int
+) -> list[VerificacaoAlarme] | None:
+    """Verificações automáticas dos alarmes do escopo, as que pedem atenção
+    primeiro, até `top` por módulo."""
+    if not _tem_tabela(con, "res_verificacoes"):
+        return None
+    f = filtro_escopo(e)
+    rows = con.execute(
+        f"""SELECT modulo, sg_uf, nm_municipio, nr_zona, nr_secao, resumo, checagens
+            FROM (SELECT *, row_number() OVER (PARTITION BY modulo ORDER BY
+                    CASE resumo WHEN 'atencao' THEN 0 WHEN 'sem_explicacao_nos_dados' THEN 1
+                    ELSE 2 END, sg_uf, nm_municipio, nr_zona, nr_secao) AS rk
+                  FROM res_verificacoes WHERE {f})
+            WHERE rk <= {int(top)} ORDER BY modulo, rk"""
+    ).fetchall()
+    saida = []
+    for mod, uf, mun, zona, secao, res, ch in rows:
+        partes = [str(mun or "").title() + f"/{uf}"]
+        if zona is not None:
+            partes.append(f"zona {zona}")
+        if secao is not None:
+            partes.append(f"seção {secao}")
+        saida.append(
+            VerificacaoAlarme(
+                modulo=NOMES_MODULO.get(mod, mod),
+                local=", ".join(partes),
+                resumo=res,
+                checagens=[
+                    Checagem(titulo=c["titulo"], status=c["status"], detalhe=c["detalhe"])
+                    for c in json.loads(ch)
+                ],
+            )
+        )
+    return saida
+
+
 def _tem_tabela(con: duckdb.DuckDBPyConnection, nome: str) -> bool:
     return (
         _um(con, f"SELECT count(*) FROM information_schema.tables WHERE table_name = '{nome}'") > 0
@@ -490,6 +543,13 @@ def montar_relatorio(
     nacionais = (
         _repeticoes_nacionais(con, top_n) if _tem_tabela(con, "res_repeticoes_nacionais") else None
     )
+    verificacoes = _verificacoes(con, escopo, top_n)
+    integridade = (
+        "Os arquivos de votação têm o SHA-256 registrado na carga, e os boletins de urna "
+        "foram conferidos contra o SHA-512 publicado pelo TSE no download."
+        if _tem_tabela(con, "raw_bu_secao")
+        else "Os arquivos de votação têm o SHA-256 registrado na carga."
+    )
     ressalvas = list(RESSALVAS_GERAIS)
     if exe.fonte == "sintetico":
         ressalvas.insert(0, RESSALVA_SINTETICO)
@@ -503,6 +563,8 @@ def montar_relatorio(
         deltas=deltas,
         repeticoes_nacionais=nacionais,
         urnas=montar_urnas(con),
+        verificacoes=verificacoes,
+        integridade=integridade,
         comparativo_turnos=comparativo,
         ressalvas=ressalvas,
         metodologia=METODOLOGIA_RESUMO,
