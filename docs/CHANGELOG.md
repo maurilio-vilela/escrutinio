@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.2.0] - 2026-10-29
+
+### Adicionado
+- `GET /votos/variacao-finalistas` e painel "Do 1º para o 2º turno: como cada
+  finalista variou" no mapa de votos. Para cada finalista, em quantas UFs ou
+  municípios ganhou ou perdeu votos e fatia dos válidos, e em quantos ganhou
+  mais votos que o adversário (T28).
+- Lista ao lado do mapa de votos com a quantidade de votos junto dos
+  percentuais (T28).
+
 ## [1.1.0] - 2026-10-29
 
 ### Adicionado

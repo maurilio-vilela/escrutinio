@@ -347,3 +347,47 @@ class SecaoComValor(BaseModel):
     nr_zona: int
     nr_secao: int
     qt_votos: int
+
+
+class VariacaoFinalistaRegiao(BaseModel):
+    nr_votavel: int
+    votos_t1: int | None
+    votos_t2: int | None
+    delta_votos: int | None
+    share_t1: float | None
+    share_t2: float | None
+    delta_share: float | None
+
+
+class RegiaoVariacao(BaseModel):
+    sg_uf: str
+    cd_municipio: int | None = None
+    nm_municipio: str | None = None
+    finalistas: list[VariacaoFinalistaRegiao]
+    maior_ganho_votos: int | None
+
+
+class ResumoFinalista(BaseModel):
+    nr_votavel: int
+    nm_votavel: str
+    sg_partido: str | None
+    votos_t1: int
+    votos_t2: int
+    delta_votos: int
+    share_t1: float | None
+    share_t2: float | None
+    delta_share: float | None
+    regioes_cresceu_votos: int
+    regioes_caiu_votos: int
+    regioes_cresceu_share: int
+    regioes_caiu_share: int
+    regioes_maior_ganho_votos: int
+    caiu_votos_em: list[str]
+    caiu_share_em: list[str]
+
+
+class VariacaoFinalistas(BaseModel):
+    nivel: str
+    n_regioes: int
+    finalistas: list[ResumoFinalista]
+    regioes: list[RegiaoVariacao]

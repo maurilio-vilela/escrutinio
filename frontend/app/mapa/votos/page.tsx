@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AbasMapa, Chips } from "@/components/abas-mapa";
 import { hrefCom, inteiro, param } from "@/components/filtros";
+import { PainelVariacao } from "@/components/variacao-finalistas";
 import {
   MapaCoropletico,
   type ItemLegenda,
@@ -58,11 +59,12 @@ export default async function MapaVotos({
   const turnoPedido = inteiro(param(sp, "turno")) === 2 ? 2 : 1;
   const turno = visao === "ganho" ? 2 : turnoPedido;
 
-  const [malha, regioes, cands, resumo] = await Promise.all([
+  const [malha, regioes, cands, resumo, variacao] = await Promise.all([
     tentar(uf ? api.geoMunicipios(uf) : api.geoUfs()),
     tentar(api.votosRegioes(uf)),
     tentar(api.candidatos(1)),
     tentar(api.comparativoResumo({ uf })),
+    tentar(api.variacaoFinalistas(uf)),
   ]);
   if (!regioes.ok) return <Erro mensagem={regioes.erro} />;
   if (!cands.ok) return <Erro mensagem={cands.erro} />;
@@ -268,6 +270,8 @@ export default async function MapaVotos({
           />
         </Painel>
       </div>
+
+      {variacao.ok && <PainelVariacao v={variacao.dados} uf={uf} />}
 
       {resumo.ok && (
         <Painel
@@ -481,7 +485,7 @@ function TabelaRegioes({
         </tr>
       </thead>
       <tbody>
-        {ordenadas.slice(0, uf ? 60 : 30).map((r) => {
+        {ordenadas.map((r) => {
           const e = de(r, escolhido?.nr_votavel);
           return (
             <tr key={`${r.sg_uf}-${r.cd_municipio}`}>
@@ -492,8 +496,18 @@ function TabelaRegioes({
               </td>
               {visao === "disputa" ? (
                 <>
-                  <td className={tdNum}>{pct(share(r, fa?.nr_votavel))}</td>
-                  <td className={tdNum}>{pct(share(r, fb?.nr_votavel))}</td>
+                  {[fa, fb].map((f) => {
+                    const c = de(r, f?.nr_votavel);
+                    return (
+                      <td key={f?.nr_votavel} className={tdNum}>
+                        {pct(share(r, f?.nr_votavel))}
+                        <span className="text-tinta-3 block text-[11px]">
+                          {numero(turno === 1 ? c?.votos_t1 : c?.votos_t2)}{" "}
+                          votos
+                        </span>
+                      </td>
+                    );
+                  })}
                 </>
               ) : visao === "candidato" ? (
                 <>
@@ -508,6 +522,9 @@ function TabelaRegioes({
                 <>
                   <td className={tdNum}>
                     {pct(e?.share_t1)} → {pct(e?.share_t2)}
+                    <span className="text-tinta-3 block text-[11px]">
+                      {numero(e?.votos_t1)} → {numero(e?.votos_t2)}
+                    </span>
                   </td>
                   <td className={tdNum}>
                     {(e?.delta_votos ?? 0) > 0 ? "+" : ""}

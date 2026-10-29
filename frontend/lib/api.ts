@@ -27,6 +27,7 @@ import type {
   ResumoComparativo,
   SecaoComValor,
   UF,
+  VariacaoFinalistas,
   VotosRegiao,
 } from "./tipos";
 
@@ -145,6 +146,8 @@ export const api = {
   laudos: () => apiGet<LaudoResumo[]>("laudos"),
   laudo: (id: string) => apiGet<Laudo>(`laudos/${encodeURIComponent(id)}`),
   votosRegioes: (uf?: string) => apiGet<VotosRegiao[]>("votos/regioes", { uf }),
+  variacaoFinalistas: (uf?: string) =>
+    apiGet<VariacaoFinalistas>("votos/variacao-finalistas", { uf }),
   comparativoSecoes: (p: Params) =>
     apiGet<Pagina<ComparativoSecao>>("comparativo/secoes", p),
   comparativoResumo: (p: Params) =>

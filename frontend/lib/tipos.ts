@@ -484,3 +484,47 @@ export interface SecaoComValor {
   nr_secao: number;
   qt_votos: number;
 }
+
+export interface VariacaoFinalistaRegiao {
+  nr_votavel: number;
+  votos_t1: number | null;
+  votos_t2: number | null;
+  delta_votos: number | null;
+  share_t1: number | null;
+  share_t2: number | null;
+  delta_share: number | null;
+}
+
+export interface RegiaoVariacao {
+  sg_uf: string;
+  cd_municipio: number | null;
+  nm_municipio: string | null;
+  finalistas: VariacaoFinalistaRegiao[];
+  maior_ganho_votos: number | null;
+}
+
+export interface ResumoFinalista {
+  nr_votavel: number;
+  nm_votavel: string;
+  sg_partido: string | null;
+  votos_t1: number;
+  votos_t2: number;
+  delta_votos: number;
+  share_t1: number | null;
+  share_t2: number | null;
+  delta_share: number | null;
+  regioes_cresceu_votos: number;
+  regioes_caiu_votos: number;
+  regioes_cresceu_share: number;
+  regioes_caiu_share: number;
+  regioes_maior_ganho_votos: number;
+  caiu_votos_em: string[];
+  caiu_share_em: string[];
+}
+
+export interface VariacaoFinalistas {
+  nivel: "uf" | "municipio";
+  n_regioes: number;
+  finalistas: ResumoFinalista[];
+  regioes: RegiaoVariacao[];
+}
