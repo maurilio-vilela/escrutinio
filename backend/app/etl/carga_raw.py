@@ -292,4 +292,5 @@ def carregar_raw(
         log.info("raw_bu_secao: %s seções de Presidente (dois turnos)", f"{n:,}")
     else:
         con.execute("DROP TABLE IF EXISTS raw_bu_secao")
+        con.execute("DROP TABLE IF EXISTS raw_bu_votos")
     return resultados

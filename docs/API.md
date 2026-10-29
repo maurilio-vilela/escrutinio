@@ -42,6 +42,9 @@ Listas devolvem `{ itens, total, proximo_cursor }`. Para a próxima página, env
 | `GET /repeticoes-nacionais/secoes` | Seções com exatamente `valor` votos para o candidato | `turno`, `candidato`, `valor`, `uf` |
 | `GET /urnas/resumo` | Horário de encerramento, efeito das seções tardias, biometria, seções extremas e agregação oficial | — |
 | `GET /urnas/biometria/secoes` | Seções com liberação sem biometria fora do padrão | `uf` |
+| `GET /verificacoes` | Alarmes com as checagens automáticas | `modulo`, `resumo`, `uf`, `alarme_id` |
+| `GET /verificacoes/resumo` | Alarmes por módulo e resultado | — |
+| `GET /verificacoes/secao/{uf}/{municipio}/{zona}/{secao}` | Checagens de qualquer seção | — |
 | `GET /relatorio` | Contrato `RelatorioAnomalias` do escopo | `nivel`, `uf`, `municipio`, `zona`, `top` |
 
 ## Processamento

@@ -15,6 +15,7 @@ Bancos:
 | `raw_votacao_secao` | turno × seção × votável (só votos > 0) | `votacao_secao_2026_BR.csv`, `CD_CARGO = 1` |
 | `raw_detalhe_votacao_secao` | turno × seção | `detalhe_votacao_secao_2026_BR.csv`, `CD_CARGO = 1` |
 | `raw_candidatura` | candidatura a Presidente | `consulta_cand_2026_BR.csv` (opcional, T26): partido, nome de urna, coligação |
+| `raw_bu_votos` | turno × seção × votável (Presidente) | votos do Boletim de Urna, para conferir com o arquivo de votação (T34) |
 | `raw_bu_secao` | turno × seção (Presidente) | Boletim de Urna (opcional, T33): abertura, encerramento, biometria não habilitada, seções agregadas, emissão |
 | `meta_carga` | arquivo carregado | fonte (`tse`/`sintetico`), SHA-256, contagens, horário |
 
@@ -49,6 +50,7 @@ Tolerância de aptos: `max(10, 5% dos aptos)`, calibrada nos dados reais
 | `mart_votos_wide` | turno × seção | uma coluna `v_<número>` por votável |
 | `fact_bu_secao` | turno × seção | horário oficial de abertura e de encerramento, minutos após as 17h, faixa, taxa de biometria, agregadas, conferência com a base |
 | `dim_fuso_municipio` | turno × município | fuso deduzido da abertura das urnas |
+| `mart_verif_secao` | seção | fatos das checagens: boletim e diferença de votos, local e nome, local especial, aptos da seção e do local, agregação, horário, tipo de urna (T34) |
 | `mart_votos_municipio` | turno × município × votável | votos, válidos e comparecimento do município (mapa de votos) |
 | `mart_comparativo_secao` | seção (todas) | `*_t1`, `*_t2`, `delta_*` de aptos, comparecimento, abstenções, válidos, brancos, nulos; `votos_<nr>_t1/_t2` e `delta_<nr>` de cada candidato; balanço `ganho_finalistas`, `fonte_*`, `residuo_balanco` |
 
@@ -70,6 +72,7 @@ Tolerância de aptos: `max(10, 5% dos aptos)`, calibrada nos dados reais
 | `res_urnas_faixas`, `res_urnas_efeito` | faixas de encerramento; efeito do encerramento tardio (simples e na zona) |
 | `res_biometria_resumo`, `res_biometria_secoes`, `res_biometria_associacao` | biometria: totais, seções fora do padrão, associação com o voto |
 | `res_extremos`, `res_agregacao_oficial` | seções extremas; agregação segundo o BU |
+| `res_verificacoes` | alarme | checagens automáticas (JSON) e resumo: atenção, possível explicação ou sem explicação nos dados (T34) |
 | `res_deltas_nulo` | parâmetros da t de Student do nulo empírico por métrica |
 | `res_agregacoes` | seções de provável agregação (fora dos deltas) |
 | `res_execucoes` | histórico de execuções: parâmetros, hashes, tempos, contagens |

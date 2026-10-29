@@ -248,6 +248,20 @@ Brasília.
   dentro da zona (efeitos fixos de zona, erro agrupado).
 - **Seções extremas e agregação oficial:** descritivas.
 
+## Verificações automáticas (T34, ADR-016)
+
+Depois dos testes, cada alarme passa por checagens feitas com os dados
+públicos:
+- boletim de urna × arquivo publicado, voto a voto;
+- local de votação e locais de perfil próprio;
+- aptos e remanejamento no mesmo local;
+- agregação oficial;
+- horário e tipo de urna.
+
+O alarme fica marcado como "atenção", "possível explicação nos dados" ou "sem
+explicação nos dados". A ata da seção e o contexto local seguem como
+conferência manual.
+
 ## Nível de significância unificado
 
 Os quatro módulos com alarmes usam taxa de falsas descobertas de 5%

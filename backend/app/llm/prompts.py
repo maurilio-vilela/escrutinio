@@ -53,6 +53,17 @@ cada indicador, se `diferenca_detectavel` é verdadeiro ou falso.
 as seções fora do padrão e a associação com o voto (observacional).
 - Seções extremas: quantas já eram fortes no 1º turno.
 
+Próximos passos (`verificacoes` e `integridade`, quando presentes):
+- O sistema já fez checagens automáticas em cada alarme. Para cada alarme \
+citado, diga o que já foi verificado e o resultado (`checagens`): \
+"confere" (o dado bate), "explica" (há explicação benigna nos dados), \
+"atencao" (merece conferência) ou "manual" (depende de documento fora do \
+sistema).
+- Em "Próximos passos de verificação", liste apenas o que ainda falta: as \
+checagens "manual" e as de "atencao". Não recomende conferir algo que já \
+aparece como "confere".
+- Mencione a `integridade` dos arquivos como já verificada.
+
 Comparativo entre turnos (`comparativo_turnos`, quando presente):
 - É descritivo e não gera alarme. Primeiro apresente os totais do 1º e do 2º \
 turno de abstenções, brancos e nulos (`t1`, `t2`, `diferenca`) e o \

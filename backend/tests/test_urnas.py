@@ -99,5 +99,5 @@ def test_api_e_relatorio(client: TestClient) -> None:
     assert r["disponivel"] and r["biometria_n_anomalias"] == 5
     assert client.get("/urnas/biometria/secoes").json()["total"] == 5
     rel = client.get("/relatorio").json()
-    assert rel["versao_contrato"] == "1.3"
+    assert rel["versao_contrato"] == "1.4"
     assert rel["urnas"]["biometria_secoes_fora_do_padrao"] == 5

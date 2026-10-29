@@ -12,6 +12,7 @@ import {
   th,
   thNum,
 } from "@/components/ui";
+import { ListaChecagens, SeloResumo } from "@/components/checagens";
 import { api, tentar } from "@/lib/api";
 import {
   NOMES_SITUACAO,
@@ -59,11 +60,19 @@ const LINHAS: { rotulo: string; v: (t: SecaoTurno) => string }[] = [
 
 export default async function FichaSecao({ params }: { params: P }) {
   const p = await params;
-  const [r, metricas] = await Promise.all([
+  const [r, metricas, verif] = await Promise.all([
     tentar(
       api.secao(p.uf, Number(p.municipio), Number(p.zona), Number(p.secao)),
     ),
     tentar(api.metricas()),
+    tentar(
+      api.verificacoesSecao(
+        p.uf,
+        Number(p.municipio),
+        Number(p.zona),
+        Number(p.secao),
+      ),
+    ),
   ]);
   const descricao = new Map(
     (metricas.ok ? metricas.dados : []).map((m) => [
@@ -159,6 +168,17 @@ export default async function FichaSecao({ params }: { params: P }) {
           </Tabela>
         </Painel>
       </div>
+
+      {verif.ok && (
+        <Painel
+          titulo="Verificações automáticas"
+          className="mt-6"
+          acao={<SeloResumo r={verif.dados.resumo} />}
+          explicacao="O que o sistema já conferiu sobre esta seção com os dados públicos: boletim de urna contra o arquivo publicado, local de votação, eleitores aptos, agregação e horário da urna. O que depende de documento fora do sistema aparece no fim."
+        >
+          <ListaChecagens checagens={verif.dados.checagens} />
+        </Painel>
+      )}
 
       <Painel
         titulo="Anomalias desta seção"
