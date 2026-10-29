@@ -16,7 +16,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, s
 from fastapi.responses import FileResponse
 
 from app.api.consulta import Filtros, linhas, paginar
-from app.api.deps import exigir_tabela, get_con
+from app.api.deps import exigir_tabela, get_con, limitar_concorrencia
 from app.schemas.api import (
     ComparativoSecao,
     Pagina,
@@ -433,7 +433,11 @@ def _rotulo(nr: int, nome: str | None, partido: str | None) -> str:
     return texto.replace('"', "'")
 
 
-@comparativo.get("/secoes.csv", response_class=FileResponse)
+@comparativo.get(
+    "/secoes.csv",
+    response_class=FileResponse,
+    dependencies=[Depends(limitar_concorrencia("csv", 2))],
+)
 def comparativo_csv(
     con: Con,
     tarefas: BackgroundTasks,
@@ -510,7 +514,13 @@ def comparativo_csv(
     bruto.unlink()
     tarefas.add_task(destino.unlink, missing_ok=True)
     nome = "_".join(str(p) for p in ("comparativo", uf, municipio, zona) if p is not None)
-    return FileResponse(destino, media_type="text/csv; charset=utf-8", filename=f"{nome}.csv")
+    # Os dados só mudam a cada execução do motor: a Cloudflare pode guardar uma hora.
+    return FileResponse(
+        destino,
+        media_type="text/csv; charset=utf-8",
+        filename=f"{nome}.csv",
+        headers={"cache-control": "public, max-age=3600"},
+    )
 
 
 # ------------------------------------------------------- repetições nacionais

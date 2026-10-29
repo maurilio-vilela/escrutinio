@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import difflib
 import json
+import logging
 import re
 import unicodedata
 from pathlib import Path
 from typing import Any
 
 import httpx
+
+log = logging.getLogger(__name__)
 
 IBGE = "https://servicodados.ibge.gov.br/api"
 URL_UFS_MALHA = (
@@ -69,9 +72,9 @@ class FonteGeo:
             r = cliente.get(url, follow_redirects=True)
             r.raise_for_status()
         except httpx.HTTPError as e:
+            log.warning("Malha %s do IBGE indisponível: %s", arquivo, e)
             raise ErroGeo(
-                f"Não foi possível baixar {arquivo} do IBGE ({e}). Verifique a conexão; "
-                "depois do primeiro download a malha fica em cache."
+                "O mapa está indisponível no momento. Tente novamente em instantes."
             ) from e
         finally:
             if self.client is None:

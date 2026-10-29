@@ -143,9 +143,18 @@ def _separar_blocos(md: str) -> str:
 
 
 def _html_corpo(md: str) -> str:
+    # O texto vem de um modelo de linguagem: HTML cru vira texto (o Markdown que
+    # o laudo usa não precisa de "<"), e nada externo é buscado (ver gerar_pdf).
     return markdown.markdown(
-        _separar_blocos(md), extensions=["tables", "sane_lists"], output_format="html"
+        _separar_blocos(md.replace("<", "&lt;")),
+        extensions=["tables", "sane_lists"],
+        output_format="html",
     )
+
+
+def _sem_rede(url: str, *args: object, **kwargs: object) -> dict[str, object]:
+    """Fetcher do WeasyPrint que recusa qualquer recurso externo ou local."""
+    raise ValueError(f"recurso externo bloqueado no PDF: {url[:80]}")
 
 
 def _legendar_tabelas(corpo: str, contador: list[int]) -> str:
@@ -335,7 +344,7 @@ def gerar_pdf(texto_md: str, ident: Identificacao, criado_em: datetime) -> bytes
     # import tardio: só quem exporta PDF paga a carga da biblioteca
     from weasyprint import HTML  # type: ignore[import-untyped]
 
-    pdf = HTML(string=montar_html(texto_md, ident, criado_em)).write_pdf()
+    pdf = HTML(string=montar_html(texto_md, ident, criado_em), url_fetcher=_sem_rede).write_pdf()
     if not isinstance(pdf, bytes):
         raise RuntimeError("A geração do PDF não devolveu bytes.")
     return pdf

@@ -2,6 +2,30 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.10.0] - 2026-10-29
+
+### Segurança (ADR-019, T37)
+- `/jobs` e a documentação da API não existem em produção. O proxy do site
+  só repassa leituras e `POST /laudos`.
+- **Laudo em produção:** só o administrador gera (`make stack-laudo`), a não
+  ser que `ELEICOES_LAUDO_PUBLICO=true`. Em qualquer ambiente:
+  - um laudo por vez;
+  - limite diário;
+  - reaproveita o laudo aprovado do mesmo escopo e execução;
+  - erros genéricos ao público.
+- **Proxy:** corpo de até 4 KB, sem `.`/`..` e limite de 240 pedidos por
+  minuto por visitante.
+- **Rotas pesadas:** CSV, relatório e PDF com teto de concorrência. O PDF é
+  gerado uma vez, sem buscar recursos externos e sem HTML cru. O CSV sai com
+  cache de uma hora.
+- **Mapas:** UF fora da base não busca no IBGE.
+- **Cabeçalhos:** CSP, HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy`
+  e `Permissions-Policy`; sem `X-Powered-By`.
+- **Publicação:** a stack não publica porta; produção usa Cloudflare Tunnel
+  (`stack.tunnel.yml`).
+- **Segredos no git:** o `.env~`, com a chave, saiu do git e o `.gitignore`
+  cobre `.env.*` e `*~`.
+
 ## [1.9.0] - 2026-10-29
 
 ### Adicionado

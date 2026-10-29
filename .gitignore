@@ -25,7 +25,9 @@ next-env.d.ts
 
 # Ambiente
 .env
-.env.local
+.env.*
+!.env.example
+*~
 
 # Editores / SO
 .vscode/

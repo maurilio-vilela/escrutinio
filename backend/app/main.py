@@ -23,6 +23,10 @@ def create_app() -> FastAPI:
             "Presidente. Toda a matemática é feita no back-end. Anomalias estatísticas "
             "indicam onde olhar, não o que concluir."
         ),
+        # Em produção a API fica na rede interna; mesmo assim, sem documentação.
+        docs_url=None if settings.producao else "/docs",
+        redoc_url=None if settings.producao else "/redoc",
+        openapi_url=None if settings.producao else "/openapi.json",
     )
     app.add_middleware(
         CORSMiddleware,
@@ -41,7 +45,8 @@ def create_app() -> FastAPI:
 
     app.include_router(meta.router)
     app.include_router(consultas.router)
-    app.include_router(jobs.router)
+    if not settings.producao:  # disparar ETL e estatística só fora de produção
+        app.include_router(jobs.router)
     app.include_router(laudos.router)
     app.include_router(geo.router)
     app.include_router(votos.router)

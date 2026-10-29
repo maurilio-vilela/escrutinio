@@ -1,6 +1,7 @@
 """Dependências da API: conexão somente leitura por requisição."""
 
-from collections.abc import Iterator
+import threading
+from collections.abc import Callable, Iterator
 
 import duckdb
 from fastapi import HTTPException, status
@@ -48,3 +49,24 @@ def exigir_tabela(con: duckdb.DuckDBPyConnection, nome: str) -> None:
             status.HTTP_409_CONFLICT,
             detail=f"A tabela {nome} ainda não existe. Rode o motor estatístico (`make stats`).",
         )
+
+
+def limitar_concorrencia(nome: str, maximo: int) -> Callable[[], Iterator[None]]:
+    """Dependência que deixa no máximo `maximo` requisições da rota ao mesmo
+    tempo e responde 429 às demais, para rotas pesadas (CSV completo, relatório,
+    PDF) não ocuparem todos os workers."""
+    vagas = threading.BoundedSemaphore(maximo)
+
+    def dependencia() -> Iterator[None]:
+        if not vagas.acquire(blocking=False):
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Muitos pedidos ao mesmo tempo. Tente novamente em instantes.",
+            )
+        try:
+            yield
+        finally:
+            vagas.release()
+
+    dependencia.__name__ = f"limite_{nome}"
+    return dependencia

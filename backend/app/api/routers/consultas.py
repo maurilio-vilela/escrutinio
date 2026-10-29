@@ -8,7 +8,7 @@ import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
 from app.api.consulta import Filtros, linhas, paginar
-from app.api.deps import exigir_tabela, get_con, tabela_existe
+from app.api.deps import exigir_tabela, get_con, limitar_concorrencia, tabela_existe
 from app.schemas.api import (
     UF,
     Agregacao,
@@ -523,7 +523,11 @@ def mapa_municipios(
 relatorio = APIRouter(tags=["relatório"])
 
 
-@relatorio.get("/relatorio", response_model=RelatorioAnomalias)
+@relatorio.get(
+    "/relatorio",
+    response_model=RelatorioAnomalias,
+    dependencies=[Depends(limitar_concorrencia("relatorio", 2))],
+)
 def obter_relatorio(
     con: Con,
     nivel: Literal["brasil", "uf", "municipio", "zona"] = "brasil",

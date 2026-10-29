@@ -1,0 +1,10 @@
+# Publica o site na porta WEB_PORT de todas as interfaces do nó. Para validar
+# localmente. Em produção use stack.tunnel.yml: uma porta aberta deixa o site
+# acessível pelo IP do servidor, sem passar pela Cloudflare.
+services:
+  web:
+    ports:
+      - target: 3000
+        published: ${WEB_PORT:-3000}
+        protocol: tcp
+        mode: ingress

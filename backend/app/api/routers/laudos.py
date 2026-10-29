@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 import threading
 from collections.abc import Callable
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 import duckdb
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import Path as PathParam
 from fastapi.responses import PlainTextResponse, Response
 from langchain_core.language_models.chat_models import BaseChatModel
 from pydantic import BaseModel, Field
@@ -25,6 +27,27 @@ from app.stats.runner import montar_relatorio
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/laudos", tags=["laudos"])
+
+# Um laudo por vez: cada um é uma chamada paga e longa ao provedor.
+_GERANDO = threading.BoundedSemaphore(1)
+# Um PDF gerado por vez; depois o arquivo fica em disco.
+_PDF_LOCK = threading.Lock()
+
+
+def autorizar_geracao(
+    x_admin_token: Annotated[str | None, Header()] = None,
+) -> None:
+    """Em produção, gerar laudo exige o token de administrador, a não ser que
+    a geração tenha sido aberta ao público (`laudo_publico`)."""
+    s = get_settings()
+    if not s.producao or s.laudo_publico:
+        return
+    if s.admin_token and x_admin_token and hmac.compare_digest(x_admin_token, s.admin_token):
+        return
+    raise HTTPException(
+        status.HTTP_403_FORBIDDEN, detail="A geração de laudos não está aberta ao público."
+    )
+
 
 FabricaModelo = Callable[[Settings], BaseChatModel]
 
@@ -101,12 +124,19 @@ def _executar(
         )
     except LaudoRecusado as e:
         repo.falhar(laudo_id, str(e))
-    except Exception as e:  # qualquer falha do provedor fica registrada no laudo
+    except Exception:  # o detalhe do provedor vai só para o log, não para o público
         log.exception("Falha ao gerar laudo %s", laudo_id)
-        repo.falhar(laudo_id, f"{type(e).__name__}: {e}")
+        repo.falhar(laudo_id, "Falha ao gerar o laudo. Tente novamente mais tarde.")
+    finally:
+        _GERANDO.release()
 
 
-@router.post("", response_model=LaudoResumo, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "",
+    response_model=LaudoResumo,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(autorizar_geracao)],
+)
 def criar_laudo(pedido: PedidoLaudo, con: Con, repo: Repo, fabrica: Fabrica) -> dict[str, Any]:
     """Gera um laudo para o escopo pedido, em segundo plano.
 
@@ -117,7 +147,7 @@ def criar_laudo(pedido: PedidoLaudo, con: Con, repo: Repo, fabrica: Fabrica) -> 
     if not s.anthropic_api_key and fabrica is criar_modelo:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="ANTHROPIC_API_KEY não configurada. Defina-a no .env e reinicie a API.",
+            detail="A geração de laudos está indisponível no momento.",
         )
     for t in ("res_benford", "res_repeticoes", "res_deltas"):
         exigir_tabela(con, t)
@@ -131,6 +161,20 @@ def criar_laudo(pedido: PedidoLaudo, con: Con, repo: Repo, fabrica: Fabrica) -> 
         nivel=pedido.nivel, sg_uf=pedido.uf, cd_municipio=pedido.municipio, nr_zona=pedido.zona
     )
     relatorio = montar_relatorio(con, escopo, top_n=pedido.top or s.llm_top_n)
+    # Mesmo escopo e mesma execução: devolve o laudo que já existe.
+    existente = repo.existente(escopo.model_dump(), relatorio.execucao.id)
+    if existente is not None:
+        return existente
+    if repo.criados_desde(datetime.now(UTC) - timedelta(days=1)) >= s.laudos_por_dia:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Limite diário de laudos atingido. Tente novamente amanhã.",
+        )
+    if not _GERANDO.acquire(blocking=False):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Já há um laudo em geração. Tente novamente em alguns minutos.",
+        )
     laudo_id = repo.criar(
         escopo=escopo.model_dump(),
         escopo_descricao=relatorio.escopo.descricao,
@@ -140,9 +184,13 @@ def criar_laudo(pedido: PedidoLaudo, con: Con, repo: Repo, fabrica: Fabrica) -> 
         esforco=s.llm_effort,
         json_entrada=relatorio.model_dump_json(),
     )
-    threading.Thread(
-        target=_executar, args=(repo, laudo_id, relatorio, fabrica, s), daemon=True
-    ).start()
+    try:
+        threading.Thread(
+            target=_executar, args=(repo, laudo_id, relatorio, fabrica, s), daemon=True
+        ).start()
+    except Exception:
+        _GERANDO.release()
+        raise
     registro = repo.obter(laudo_id)
     assert registro is not None
     return registro
@@ -162,7 +210,9 @@ def obter_laudo(laudo_id: str, repo: Repo) -> dict[str, Any]:
 
 
 @router.get("/{laudo_id}/pdf", response_class=Response)
-def exportar_pdf(laudo_id: str, repo: Repo) -> Response:
+def exportar_pdf(
+    laudo_id: Annotated[str, PathParam(pattern="^[0-9a-f]{12}$")], repo: Repo
+) -> Response:
     """Laudo em PDF no formato de relatório técnico-científico da ABNT
     (NBR 10719 e 14724): capa, folha de rosto, resumo, sumário, seções
     numeradas, tabelas com título e fonte e referências."""
@@ -185,7 +235,24 @@ def exportar_pdf(laudo_id: str, repo: Repo) -> Response:
             f"Execução estatística {r['execucao_id']}."
         ),
     )
-    pdf = gerar_pdf(str(r["texto"]), ident, criado)
+    # O laudo concluído não muda: o PDF é gerado uma vez e servido do disco.
+    arquivo = s.data_dir / "pdf" / f"laudo_{laudo_id}.pdf"
+    if arquivo.exists():
+        pdf = arquivo.read_bytes()
+    else:
+        if not _PDF_LOCK.acquire(blocking=False):
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="O PDF está sendo preparado. Tente novamente em instantes.",
+            )
+        try:
+            pdf = gerar_pdf(str(r["texto"]), ident, criado)
+            arquivo.parent.mkdir(parents=True, exist_ok=True)
+            tmp = arquivo.with_suffix(".tmp")
+            tmp.write_bytes(pdf)
+            tmp.replace(arquivo)
+        finally:
+            _PDF_LOCK.release()
     return Response(
         pdf,
         media_type="application/pdf",

@@ -39,7 +39,7 @@ def _esperar(client: TestClient, laudo_id: str) -> Any:
 def test_sem_chave_responde_503(client: TestClient) -> None:
     r = client.post("/laudos", json={"nivel": "brasil"})
     assert r.status_code == 503
-    assert "ANTHROPIC_API_KEY" in r.json()["detail"]
+    assert "indisponível" in r.json()["detail"]  # sem detalhe de operação
 
 
 def test_gera_persiste_e_exporta(client: TestClient) -> None:
@@ -66,7 +66,7 @@ def test_gera_persiste_e_exporta(client: TestClient) -> None:
     assert pdf.status_code == 200
     assert pdf.headers["content-type"] == "application/pdf"
     assert pdf.content.startswith(b"%PDF")
-    assert client.get("/laudos/inexistente/pdf").status_code == 404
+    assert client.get("/laudos/000000000000/pdf").status_code == 404
 
 
 def test_reprovado_fica_marcado(client: TestClient) -> None:
@@ -86,7 +86,9 @@ def test_falha_do_provedor_fica_registrada(client: TestClient) -> None:
     r = client.post("/laudos", json={"nivel": "brasil"})
     laudo = _esperar(client, r.json()["id"])
     assert laudo["status"] == "erro"
-    assert "timeout simulado" in laudo["erro"]
+    assert (
+        laudo["erro"] == "Falha ao gerar o laudo. Tente novamente mais tarde."
+    )  # sem detalhe interno
 
 
 def test_validacoes(client: TestClient) -> None:

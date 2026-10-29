@@ -43,6 +43,7 @@ export interface Meta {
   ultima_execucao: ExecucaoInfo | null;
   reconciliacao: Record<string, number>;
   ressalva: string;
+  geracao_laudo_aberta: boolean;
 }
 
 export interface Candidato {
