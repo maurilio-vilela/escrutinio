@@ -7,7 +7,7 @@ UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 PRECOMMIT ?= $(shell command -v pre-commit 2>/dev/null || echo $(HOME)/.local/bin/pre-commit)
 export PATH := $(HOME)/.local/bin:$(PATH)
 
-.PHONY: help setup api web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures
+.PHONY: help setup api web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -27,6 +27,11 @@ fixtures: ## Gera dados sintéticos com anomalias plantadas em data/fixtures/202
 
 etl-fixtures: fixtures ## ETL sobre os dados sintéticos (banco em data/fixtures/2026)
 	cd backend && $(UV) run python scripts/run_etl.py --origem fixtures
+
+download: ## Baixa os arquivos do TSE (Presidente) para data/raw/2026, com cache
+	cd backend && $(UV) run python scripts/download_tse.py
+
+dados: download etl ## Baixa (se preciso) e processa os dados reais
 
 etl: ## ETL sobre os dados reais do TSE em data/raw/2026 (banco em data/eleicoes2026.duckdb)
 	cd backend && $(UV) run python scripts/run_etl.py --origem tse

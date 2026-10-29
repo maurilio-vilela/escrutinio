@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- T04: downloader do TSE com cache, novas tentativas, verificação de
+  integridade e manifesto com SHA-256; `make download` e `make dados`.
 - T07: camadas core e mart no DuckDB (zeros recompostos, cruzamento 1º × 2º
   turno, situação de reconciliação por seção) e relatório de reconciliação.
 - T06: carga raw no DuckDB com validação de layout, filtro de Presidente,

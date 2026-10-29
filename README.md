@@ -40,6 +40,16 @@ make api API_PORT=8010
 make web API_PORT=8010 WEB_PORT=3010
 ```
 
+## Dados
+
+```bash
+make dados          # baixa os arquivos do TSE (~476 MB, com cache) e roda o ETL
+make etl-fixtures   # alternativa sem download: dados sintéticos com anomalias plantadas
+```
+
+Os relatórios de reconciliação ficam em `data/reports/`. Detalhes em
+[docs/MODELO_DADOS.md](docs/MODELO_DADOS.md) e [docs/FIXTURES.md](docs/FIXTURES.md).
+
 ## Rodando com Docker
 
 ```bash

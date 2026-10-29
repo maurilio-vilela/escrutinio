@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     data_dir: Path = PROJECT_DIR / "data"
     duckdb_path: Path = PROJECT_DIR / "data" / "eleicoes2026.duckdb"
     ano: int = 2026
+    tse_url_base: str = "https://cdn.tse.jus.br/estatistica/sead/odsele"
     cors_origins: list[str] = ["http://localhost:3000"]
 
     # Parâmetros do motor estatístico (ver docs/BACKLOG.md)
