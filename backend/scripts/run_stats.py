@@ -8,6 +8,7 @@ Uso:
 import argparse
 import logging
 import time
+from pathlib import Path
 
 from app.core.config import get_settings
 from app.db.conexao import conectar
@@ -19,9 +20,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--origem", choices=["fixtures", "tse"], default="tse")
     ap.add_argument("--top", type=int, default=20, help="anomalias por módulo no relatório")
+    ap.add_argument("--db", type=Path, default=None, help="arquivo DuckDB (padrão: pela origem)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    db = s.fixtures_duckdb_path if args.origem == "fixtures" else s.duckdb_path
+    db = args.db or (s.fixtures_duckdb_path if args.origem == "fixtures" else s.duckdb_path)
     fonte = "sintetico" if args.origem == "fixtures" else "tse"
 
     t0 = time.perf_counter()

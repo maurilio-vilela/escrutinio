@@ -9,6 +9,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   tamanho; agora exige também que o CSV seja mais novo que o zip (T11).
 
 ### Adicionado
+- T15: jobs de download, ETL e estatística disparados pela API, com log e
+  status; sempre escrevem no banco servido.
 - T14: rotas de consulta (filtros, dígitos, repetições, deltas, agregações,
   ficha de seção, mapa e relatório) com paginação e `docs/API.md`.
 - T13: estrutura da API com conexão somente leitura, 503 durante
