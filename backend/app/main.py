@@ -1,11 +1,16 @@
 """Ponto de entrada da API FastAPI."""
 
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.api.routers import meta
 from app.core.config import get_settings
+
+log = logging.getLogger("app")
 
 
 def create_app() -> FastAPI:
@@ -13,7 +18,11 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Auditoria Estatística — Eleições 2026",
         version=__version__,
-        description="API de análise estatística dos dados de votação por seção (TSE).",
+        description=(
+            "API de análise estatística dos dados de votação por seção (TSE), cargo "
+            "Presidente. Toda a matemática é feita no back-end. Anomalias estatísticas "
+            "indicam onde olhar, não o que concluir."
+        ),
     )
     app.add_middleware(
         CORSMiddleware,
@@ -21,6 +30,15 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(Exception)
+    async def erro_inesperado(_: Request, exc: Exception) -> JSONResponse:
+        log.exception("Erro não tratado", exc_info=exc)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Erro interno. Consulte o log da API para detalhes."},
+        )
+
     app.include_router(meta.router)
     return app
 

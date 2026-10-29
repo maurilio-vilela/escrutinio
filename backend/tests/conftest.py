@@ -1,11 +1,13 @@
 """Fixtures compartilhadas do pytest."""
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import duckdb
 import pytest
+from fastapi.testclient import TestClient
 
 from app.etl.carga_raw import carregar_raw
 from app.etl.fixtures import escrever_fixtures
@@ -42,3 +44,31 @@ def db_modelado(dir_fixtures: Path, tmp_path_factory: pytest.TempPathFactory) ->
 @pytest.fixture()
 def con_modelo(db_modelado: Path) -> duckdb.DuckDBPyConnection:
     return duckdb.connect(str(db_modelado), read_only=True)
+
+
+@pytest.fixture(scope="session")
+def db_completo(db_modelado: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Cópia do banco modelado com o motor estatístico já executado."""
+    import shutil
+
+    from app.core.config import Settings
+    from app.stats.runner import executar
+
+    caminho = tmp_path_factory.mktemp("db_api") / "completo.duckdb"
+    shutil.copy(db_modelado, caminho)
+    con = duckdb.connect(str(caminho))
+    executar(con, Settings())
+    con.close()
+    return caminho
+
+
+@pytest.fixture()
+def client(db_completo: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Cliente da API servindo o banco completo das fixtures."""
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("ELEICOES_DUCKDB_PATH", str(db_completo))
+    get_settings.cache_clear()
+    yield TestClient(create_app())
+    get_settings.cache_clear()
