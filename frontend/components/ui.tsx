@@ -119,13 +119,17 @@ export function LinkTexto({
 export function Tabela({
   children,
   legenda,
+  compacta = false,
 }: {
   children: React.ReactNode;
   legenda?: string;
+  compacta?: boolean;
 }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-      <table className="w-full min-w-[40rem] border-collapse text-sm">
+      <table
+        className={`w-full border-collapse text-sm ${compacta ? "" : "min-w-[40rem]"}`}
+      >
         {legenda && <caption className="sr-only">{legenda}</caption>}
         {children}
       </table>

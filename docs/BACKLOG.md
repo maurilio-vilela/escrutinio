@@ -25,7 +25,8 @@
 | T17 | ✅ concluída | [entregas/T17.md](entregas/T17.md) |
 | T18 | ✅ concluída | [entregas/T18.md](entregas/T18.md) |
 | T19 | ✅ concluída | [entregas/T19.md](entregas/T19.md) |
-| T20 | ⏭️ próxima | — |
+| T20 | ✅ concluída | [entregas/T20.md](entregas/T20.md) |
+| T21 | ⏭️ próxima | — |
 Convenção: cada tarefa indica a **persona** que assume o controle, o
 entregável e o **critério de aceite** que o Tech Lead valida antes de
 liberar a próxima. Uma tarefa por iteração.

@@ -24,6 +24,11 @@
   --aviso: #fab219;
   --aviso-fundo: #fff4d6;
   --foco: #2a78d6;
+  --seq-0: #e3e8e9;
+  --seq-1: #86b6ef;
+  --seq-2: #3987e5;
+  --seq-3: #1c5cab;
+  --seq-4: #0d366b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -46,6 +51,11 @@
     --aviso: #fab219;
     --aviso-fundo: #2b2410;
     --foco: #6da7ec;
+    --seq-0: #1f2a31;
+    --seq-1: #184f95;
+    --seq-2: #2a78d6;
+    --seq-3: #5598e7;
+    --seq-4: #9ec5f4;
   }
 }
 
@@ -68,6 +78,11 @@
   --aviso: #fab219;
   --aviso-fundo: #2b2410;
   --foco: #6da7ec;
+  --seq-0: #1f2a31;
+  --seq-1: #184f95;
+  --seq-2: #2a78d6;
+  --seq-3: #5598e7;
+  --seq-4: #9ec5f4;
 }
 
 @theme inline {

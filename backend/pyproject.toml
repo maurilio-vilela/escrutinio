@@ -45,6 +45,9 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
 # N818 exige sufixo "Error" em exceções; o código usa nomes em português (ErroLayout).
 ignore = ["N818", "RUF001", "RUF002", "RUF003"]  # RUF00x: textos em português usam × e º
 
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]  # literais de dados de teste
+
 [tool.mypy]
 python_version = "3.12"
 strict = true

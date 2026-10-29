@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api.routers import consultas, jobs, laudos, meta
+from app.api.routers import consultas, geo, jobs, laudos, meta
 from app.core.config import get_settings
 
 log = logging.getLogger("app")
@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(consultas.router)
     app.include_router(jobs.router)
     app.include_router(laudos.router)
+    app.include_router(geo.router)
     return app
 
 
