@@ -58,7 +58,8 @@ def test_gera_persiste_e_exporta(client: TestClient) -> None:
     md = client.get(f"/laudos/{laudo['id']}/markdown")
     assert md.status_code == 200
     assert md.headers["content-type"].startswith("text/markdown")
-    assert "grounding: aprovado" in md.text and "## Resumo" in md.text
+    assert "números: conferidos" in md.text and "## Resumo" in md.text
+    assert "modelo" not in md.text
     lista = client.get("/laudos").json()
     assert lista[0]["id"] == laudo["id"] and "texto" not in lista[0]
 
@@ -72,7 +73,7 @@ def test_reprovado_fica_marcado(client: TestClient) -> None:
     assert laudo["grounding"]["aprovado"] is False
     assert laudo["grounding"]["numeros_sem_lastro"] == ["47,3"]
     md = client.get(f"/laudos/{laudo['id']}/markdown").text
-    assert "REPROVADO" in md and "Atenção" in md
+    assert "NÃO CONFERIDOS" in md and "Atenção" in md
 
 
 def test_falha_do_provedor_fica_registrada(client: TestClient) -> None:

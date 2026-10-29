@@ -85,7 +85,11 @@ export default async function RepeticoesNacionais({
       </Cabecalho>
       <AbasRepeticoes atual="brasil" />
 
-      <Painel titulo="Alarmes nos dois turnos" className="mb-6">
+      <Painel
+        titulo="Alarmes nos dois turnos"
+        className="mb-6"
+        explicacao="Números exatos de votos que, para algum candidato, aparecem em mais seções do país do que o esperado, nos dois turnos. Até 5% dos alarmes podem ser acaso. Cada linha diz o valor, em quantas seções apareceu contra o esperado e onde se concentra."
+      >
         <p className="text-tinta-2 mb-3 text-sm">
           {testados.ok ? numero(testados.dados.total) : "—"} valores testados,{" "}
           {alarmes.dados.total}{" "}
@@ -132,6 +136,7 @@ export default async function RepeticoesNacionais({
       <Painel
         titulo={`${nomeEscolhido}, ${turno}º turno: seções por número de votos`}
         className="mb-6"
+        explicacao="Cada barra conta quantas seções do Brasil deram exatamente aquele número de votos ao candidato (eixo de baixo: votos; eixo lateral: seções). A linha tracejada é o esperado pelos valores vizinhos; uma barra que fura muito a linha é um número que se repete demais. Passe o mouse sobre uma barra para ver os números."
       >
         {!hist ? null : !hist.ok ? (
           <Erro mensagem={hist.erro} />
@@ -147,13 +152,16 @@ export default async function RepeticoesNacionais({
           />
         )}
         <p className="text-tinta-3 mt-2 text-xs">
-          Barras laranja são alarmes. A linha tracejada é o esperado a partir
-          dos 6 valores de cada lado; valores sem vizinhança suficiente não são
-          testados.
+          Barras laranja são alarmes. O esperado usa os 6 valores de cada lado;
+          valores sem vizinhança suficiente não são testados.
         </p>
       </Painel>
 
-      <Painel titulo="Valores mais acima do esperado" className="mb-6">
+      <Painel
+        titulo="Valores mais acima do esperado"
+        className="mb-6"
+        explicacao="Os números de votos deste candidato e turno que mais se afastaram do esperado, mesmo sem virar alarme. “Desvios” mede o quanto ficou acima; o p-value, a chance de ser acaso. Clique no valor para listar as seções."
+      >
         {topo?.ok ? (
           <TabelaValores itens={topo.dados.itens} />
         ) : (
@@ -164,12 +172,13 @@ export default async function RepeticoesNacionais({
       {secoes && valor !== undefined && (
         <Painel
           titulo={`Seções com exatamente ${valor} votos para ${nomeEscolhido} no ${turno}º turno`}
+          explicacao="Todas as seções do país em que o candidato teve exatamente esse número de votos, com município, zona e número da seção. Clique numa seção para abrir a ficha completa dela."
         >
           {!secoes.ok ? (
             <Erro mensagem={secoes.erro} />
           ) : (
             <>
-              <Tabela legenda="Seções com o valor" compacta>
+              <Tabela legenda="Seções com o valor" paginada compacta>
                 <thead>
                   <tr>
                     <th className={th}>Seção</th>

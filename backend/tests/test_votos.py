@@ -150,7 +150,7 @@ def test_origem_dos_votos(client: TestClient) -> None:
 
 def test_relatorio_traz_comparativo(client: TestClient) -> None:
     r = client.get("/relatorio").json()
-    assert r["versao_contrato"] == "1.1"
+    assert r["versao_contrato"] == "1.2"
     assert r["comparativo_turnos"]["finalistas"]
 
 
@@ -197,3 +197,14 @@ def test_variacao_finalistas(client: TestClient) -> None:
     uf = regioes[0]["sg_uf"]
     m = client.get("/votos/variacao-finalistas", params={"uf": uf}).json()
     assert m["nivel"] == "municipio" and all(r["cd_municipio"] for r in m["regioes"])
+
+
+def test_comparativo_ordem_das_secoes_nos_dois_sentidos(client: TestClient) -> None:
+    def chaves(direcao: str) -> list[tuple[str, int, int, int]]:
+        r = client.get(
+            "/comparativo/secoes", params={"ordenar": "secao", "direcao": direcao, "limite": 5}
+        ).json()
+        return [(i["sg_uf"], i["cd_municipio"], i["nr_zona"], i["nr_secao"]) for i in r["itens"]]
+
+    asc, desc = chaves("asc"), chaves("desc")
+    assert asc == sorted(asc) and desc == sorted(desc, reverse=True) and asc[0] != desc[0]

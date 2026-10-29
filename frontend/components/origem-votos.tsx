@@ -14,7 +14,7 @@ const NOMES_FONTE: Record<FonteVotos["fonte"], string> = {
 
 const NOMES_FONTE_ESTIMADA: Record<string, string> = {
   outros_t1: "Demais candidatos do 1º turno",
-  comparecimento: "Aumento do comparecimento",
+  comparecimento: "Variação do comparecimento",
   brancos: "Queda dos brancos",
   nulos: "Queda dos nulos",
 };
@@ -27,6 +27,10 @@ const TOM_FONTE: Record<FonteVotos["fonte"], string> = {
   aptos: "var(--eixo)",
   residuo: "var(--linha)",
 };
+
+function sinal(v: number): string {
+  return `${v > 0 ? "+" : ""}${numero(v)}`;
+}
 
 function pct1(x: number): string {
   return `${x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
@@ -47,16 +51,23 @@ export function OrigemVotos({ o }: { o: ComparativoTurnos }) {
   );
   const totalPositivo = positivas.reduce((a, f) => a + f.votos, 0) || 1;
   return (
-    <Painel titulo="De onde vieram os votos acrescidos no 2º turno">
-      <p className="text-tinta-2 mb-3 text-sm">
-        Os finalistas ganharam juntos{" "}
-        <strong className="num text-tinta">
-          {numero(o.ganho_conjunto_finalistas)}
-        </strong>{" "}
-        votos do 1º para o 2º turno. O balanço abaixo é uma conta exata sobre
-        todas as {numero(o.secoes_no_escopo)} seções do recorte.
-      </p>
-
+    <Painel
+      titulo="De onde vieram os votos acrescidos no 2º turno"
+      explicacao={
+        <>
+          Os finalistas ganharam juntos{" "}
+          <strong className="num text-tinta">
+            {numero(o.ganho_conjunto_finalistas)}
+          </strong>{" "}
+          votos do 1º para o 2º turno. Este quadro mostra de onde esses votos
+          saíram: dos eleitores dos candidatos eliminados, de quem deixou de se
+          abster e de quem deixou de votar em branco ou nulo. O balanço é uma
+          conta exata sobre todas as {numero(o.secoes_no_escopo)} seções do
+          recorte. A barra mostra o peso de cada fonte no total, e a tabela traz
+          os votos de cada uma.
+        </>
+      }
+    >
       <div
         className="mb-2 flex h-4 w-full overflow-hidden rounded-sm"
         role="img"
@@ -149,8 +160,8 @@ export function OrigemVotos({ o }: { o: ComparativoTurnos }) {
                   {rotuloCandidato({ ...f, nm_urna: f.nm_votavel })}
                 </span>
                 <span className="num text-tinta-2 text-sm">
-                  {numero(f.votos_t1)} → {numero(f.votos_t2)} (+
-                  {numero(f.ganho_votos)})
+                  {numero(f.votos_t1)} → {numero(f.votos_t2)} (
+                  {sinal(f.ganho_votos)})
                 </span>
               </div>
               <Tabela
@@ -160,9 +171,9 @@ export function OrigemVotos({ o }: { o: ComparativoTurnos }) {
                 <thead>
                   <tr>
                     <th className={th}>Fonte</th>
+                    <th className={thNum}>Votos da fonte</th>
                     <th className={thNum}>Livre (IC 95%)</th>
-                    <th className={thNum}>Limitada</th>
-                    <th className={thNum}>Votos (limitada)</th>
+                    <th className={thNum}>Limitada a 0–100%</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -172,11 +183,26 @@ export function OrigemVotos({ o }: { o: ComparativoTurnos }) {
                         {NOMES_FONTE_ESTIMADA[t.fonte] ?? t.descricao}
                       </td>
                       <td className={tdNum}>
+                        <span data-filtro={t.votos_fonte}>
+                          {sinal(t.votos_fonte)}
+                        </span>
+                        {t.votos_fonte < 0 && (
+                          <span className="text-tinta-3 block text-[11px]">
+                            a fonte encolheu
+                          </span>
+                        )}
+                      </td>
+                      <td className={tdNum}>
                         {t.plausivel ? (
                           <>
-                            {pct1(t.pct_para_candidato)}
+                            <span data-filtro={t.pct_para_candidato}>
+                              {pct1(t.pct_para_candidato)}
+                            </span>
+                            <span className="text-tinta-2 block text-[11px]">
+                              ≈ {sinal(t.votos_estimados)} votos
+                            </span>
                             <span className="text-tinta-3 block text-[11px]">
-                              {pct1(t.ic95_inferior_pct)} a{" "}
+                              IC {pct1(t.ic95_inferior_pct)} a{" "}
                               {pct1(t.ic95_superior_pct)}
                             </span>
                           </>
@@ -192,9 +218,13 @@ export function OrigemVotos({ o }: { o: ComparativoTurnos }) {
                           </span>
                         )}
                       </td>
-                      <td className={tdNum}>{pct1(t.pct_limitada_0_100)}</td>
                       <td className={tdNum}>
-                        {numero(t.votos_estimados_limitada)}
+                        <span data-filtro={t.pct_limitada_0_100}>
+                          {pct1(t.pct_limitada_0_100)}
+                        </span>
+                        <span className="text-tinta-2 block text-[11px]">
+                          ≈ {sinal(t.votos_estimados_limitada)} votos
+                        </span>
                       </td>
                     </tr>
                   ))}

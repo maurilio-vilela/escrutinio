@@ -40,7 +40,10 @@ async function repassar(
     return new Response(resp.body, { status: resp.status, headers });
   } catch {
     return Response.json(
-      { detail: "A API não está acessível. Inicie-a com make api." },
+      {
+        detail:
+          "Serviço temporariamente indisponível. Tente novamente em instantes.",
+      },
       { status: 502 },
     );
   }

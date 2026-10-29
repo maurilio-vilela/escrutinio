@@ -104,6 +104,8 @@ Legenda de esforço: P (≤ 1 iteração curta) · M (1 iteração) · G (1 iter
 | # | Tarefa | Persona | Esforço | Critério de aceite |
 |---|---|---|---|---|
 | T26 | Partidos (consulta_cand), votos por região, comparativo 1º × 2º turno por seção e por candidato com balanço da origem dos votos, transferência estimada, repetições nacionais; tudo no laudo | Eng. de Dados + Estatístico + Back-end + Eng. de IA | G | Comparativo cobre todas as seções e bate com os totais oficiais; A7 detectada sem falsos positivos |
+| T29 | Ordenação por coluna, busca de texto onde cabe, mensagens para o usuário final e layout mais largo | Front-end | M | Tabelas completas ordenam A–Z/Z–A; paginadas ordenam no servidor ou não ordenam; nenhuma instrução de operação no dashboard |
+| T30 | Ordenação no servidor para as tabelas de alarmes (dígitos, repetições, variações) | Back-end + Front-end | P | Pendente: hoje elas seguem a ordem de raridade da API |
 | T28 | Votos na lista do mapa; variação de cada finalista do 1º para o 2º turno por UF e município | Back-end + Front-end | P | Contagens conferem com `/votos/regioes`; painel no mapa de votos |
 | T27 | Mapa de votos por partido (1º, 2º turno e diferença), página do comparativo com origem dos votos e exportação, página de repetições nacionais | Front-end | G | Mapas por UF e município; relatório filtrável e exportável; histograma nacional com picos |
 

@@ -175,6 +175,12 @@ export interface DeltaItem {
   situacao_reconciliacao: string;
   flag_aptos_divergentes: boolean;
   anomalia: boolean;
+  contagem_t1?: number | null;
+  contagem_t2?: number | null;
+  rotulo_contagem?: string | null;
+  base_t1?: number | null;
+  base_t2?: number | null;
+  rotulo_base?: string | null;
 }
 
 export interface MetricaDelta {
@@ -407,6 +413,7 @@ export interface ResumoComparativo {
 export interface TransferenciaEstimada {
   fonte: "outros_t1" | "comparecimento" | "brancos" | "nulos";
   descricao: string;
+  votos_fonte: number;
   pct_para_candidato: number;
   ic95_inferior_pct: number;
   ic95_superior_pct: number;

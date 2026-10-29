@@ -108,17 +108,36 @@ export async function apiPost<T>(path: string, corpo: unknown): Promise<T> {
 export type Resultado<T> =
   { ok: true; dados: T } | { ok: false; erro: string; status: number };
 
+/** Mensagem para quem usa o dashboard; o detalhe técnico fica na API e no log. */
+export const MSG_INDISPONIVEL =
+  "Não foi possível carregar os dados agora. Tente novamente em instantes.";
+
+/**
+ * Mensagem exibível de um erro da API. Erros de servidor (5xx) e de dados
+ * ainda não processados (409) trazem detalhes de operação (comandos, chaves)
+ * que não interessam ao usuário final: viram uma mensagem genérica.
+ */
+export function mensagemUsuario(status: number, detalhe: string): string {
+  return status === 0 || status === 409 || status >= 500
+    ? MSG_INDISPONIVEL
+    : detalhe;
+}
+
 export async function tentar<T>(p: Promise<T>): Promise<Resultado<T>> {
   try {
     return { ok: true, dados: await p };
   } catch (e) {
-    if (e instanceof ApiError)
-      return { ok: false, erro: e.message, status: e.status };
-    return {
-      ok: false,
-      erro: "Não foi possível falar com a API. Verifique se ela está rodando (make api).",
-      status: 0,
-    };
+    if (e instanceof ApiError) {
+      if (e.status >= 500 || e.status === 409)
+        console.error(`API ${e.status}: ${e.message}`);
+      return {
+        ok: false,
+        erro: mensagemUsuario(e.status, e.message),
+        status: e.status,
+      };
+    }
+    console.error("API inacessível", e);
+    return { ok: false, erro: MSG_INDISPONIVEL, status: 0 };
   }
 }
 

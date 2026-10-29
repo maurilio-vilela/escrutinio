@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <style>
+    .t { color: #14212b; }
+    .lente { fill: #fbfcfc; }
+    @media (prefers-color-scheme: dark) {
+      .t { color: #e6ecee; }
+      .lente { fill: #141b20; }
+    }
+  </style>
+  <g class="t">
+    <rect x="3" y="3" width="34" height="34" rx="8" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="8" y="23" width="4" height="8" rx="1" fill="currentColor"/>
+    <rect x="14" y="14" width="4" height="17" rx="1" fill="currentColor"/>
+    <rect x="20" y="19" width="4" height="12" rx="1" fill="currentColor"/>
+    <circle class="lente" cx="32" cy="32" r="8" stroke="currentColor" stroke-width="3"/>
+    <rect x="30" y="27" width="4" height="9" rx="1" fill="#eb6834"/>
+    <line x1="37.8" y1="37.8" x2="44" y2="44" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

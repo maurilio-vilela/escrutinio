@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildUrl } from "./api";
+import { MSG_INDISPONIVEL, buildUrl, mensagemUsuario } from "./api";
 
 describe("buildUrl", () => {
   it("junta base e caminho", () => {
@@ -28,5 +28,15 @@ describe("buildUrl", () => {
     expect(
       buildUrl("laudos/abc", undefined, "http://localhost:3000/api/"),
     ).toBe("http://localhost:3000/api/laudos/abc");
+  });
+});
+
+describe("mensagemUsuario", () => {
+  it("esconde detalhes de operação e mantém validações úteis", () => {
+    const tecnico = "ANTHROPIC_API_KEY não configurada. Defina-a no .env";
+    expect(mensagemUsuario(503, tecnico)).toBe(MSG_INDISPONIVEL);
+    expect(mensagemUsuario(409, "Rode make stats")).toBe(MSG_INDISPONIVEL);
+    expect(mensagemUsuario(0, "")).toBe(MSG_INDISPONIVEL);
+    expect(mensagemUsuario(422, "Informe a UF.")).toBe("Informe a UF.");
   });
 });

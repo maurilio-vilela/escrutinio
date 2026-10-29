@@ -62,7 +62,7 @@ FONTES_REGRESSAO: tuple[tuple[str, str, str], ...] = (
     (
         "comparecimento",
         "fonte_abstencoes + fonte_aptos",
-        "aumento do comparecimento (queda das abstenções e variação de aptos)",
+        "variação do comparecimento (queda das abstenções e variação de aptos)",
     ),
     ("brancos", "fonte_brancos", "queda dos votos brancos"),
     ("nulos", "fonte_nulos", "queda dos votos nulos"),
@@ -180,6 +180,7 @@ def comparar_turnos(
                     TransferenciaEstimada(
                         fonte=chave,
                         descricao=desc,
+                        votos_fonte=round(float(totais_fonte[i])),
                         pct_para_candidato=round(100 * b, 1),
                         ic95_inferior_pct=round(100 * (b - Z_95 * float(se[i])), 1),
                         ic95_superior_pct=round(100 * (b + Z_95 * float(se[i])), 1),

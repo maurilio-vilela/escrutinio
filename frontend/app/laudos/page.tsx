@@ -10,12 +10,10 @@ import {
   Tabela,
   Vazio,
   td,
-  tdNum,
   th,
-  thNum,
 } from "@/components/ui";
 import { api, tentar } from "@/lib/api";
-import { dataHora, numero } from "@/lib/formato";
+import { dataHora } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Laudos" };
 export const dynamic = "force-dynamic";
@@ -30,26 +28,29 @@ export default async function PaginaLaudos() {
     <>
       <AtualizarEnquanto ativo={gerando} />
       <Cabecalho
-        sobre="Redação por modelo de linguagem, números do motor estatístico"
+        sobre="Os resultados estatísticos explicados em texto"
         titulo="Laudos"
       >
         <p>
-          O laudo é redigido por um modelo de linguagem a partir do relatório já
-          calculado pelo sistema. O modelo não faz contas: cada número do texto
-          é conferido automaticamente contra o relatório, e o laudo mostra se
+          O laudo explica em texto corrido os resultados que o sistema já
+          calculou. A redação não faz contas: cada número do texto é conferido
+          automaticamente contra o relatório estatístico, e o laudo mostra se
           passou nessa verificação.
         </p>
       </Cabecalho>
 
-      <Painel titulo="Novo laudo" className="mb-6">
+      <Painel
+        titulo="Novo laudo"
+        className="mb-6"
+        explicacao="Escolha o recorte (Brasil, UF, município ou zona) e gere um laudo: um texto que explica, em linguagem simples, os resultados estatísticos daquele recorte. A geração pode levar alguns minutos."
+      >
         <FormLaudo ufs={ufs.ok ? ufs.dados : []} />
-        <p className="text-tinta-3 mt-3 text-xs">
-          Requer a variável ANTHROPIC_API_KEY no .env da API. Um laudo leva de
-          30 segundos a alguns minutos.
-        </p>
       </Painel>
 
-      <Painel titulo="Laudos gerados">
+      <Painel
+        titulo="Laudos gerados"
+        explicacao="Laudos já produzidos, do mais recente ao mais antigo, com o recorte, a situação e se o texto passou na conferência automática dos números. Clique num laudo para lê-lo."
+      >
         {!laudos.ok ? (
           <Erro mensagem={laudos.erro} />
         ) : laudos.dados.length === 0 ? (
@@ -64,8 +65,6 @@ export default async function PaginaLaudos() {
                 <th className={th}>Escopo</th>
                 <th className={th}>Criado em</th>
                 <th className={th}>Situação</th>
-                <th className={th}>Modelo</th>
-                <th className={thNum}>Tokens (entrada / saída)</th>
               </tr>
             </thead>
             <tbody>
@@ -87,12 +86,6 @@ export default async function PaginaLaudos() {
                   <td className={td}>{dataHora(l.criado_em)}</td>
                   <td className={td}>
                     <SeloLaudo l={l} />
-                  </td>
-                  <td className={`${td} num text-xs`}>
-                    {l.modelo} · {l.esforco}
-                  </td>
-                  <td className={tdNum}>
-                    {numero(l.tokens_entrada)} / {numero(l.tokens_saida)}
                   </td>
                 </tr>
               ))}

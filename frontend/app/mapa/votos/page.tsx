@@ -168,6 +168,20 @@ export default async function MapaVotos({
         : `Ganho de ${escolhido ? nome(escolhido.nr_votavel) : ""} (pontos de share)`;
 
   const base = { uf, visao, turno, candidato: escolhido?.nr_votavel };
+  const area = uf ? "município" : "UF";
+  const nomeEsc = escolhido ? nome(escolhido.nr_votavel) : "o candidato";
+  const explicaMapa =
+    visao === "disputa"
+      ? `Cada ${area} tem a cor do finalista que teve mais votos válidos no ${turno}º turno: azul para o PL, vermelho para o PT. Quanto mais escura a cor, maior a vantagem, medida em pontos percentuais. Passe o mouse para ver os números${uf ? "; clique num município para abrir o comparativo por seção" : "; clique numa UF para ver os municípios"}.`
+      : visao === "candidato"
+        ? `Fatia dos votos válidos que ${nomeEsc} recebeu em cada ${area} no ${turno}º turno. Quanto mais escura a cor, maior a votação. Passe o mouse para ver percentual e votos.`
+        : `Quanto a fatia de ${nomeEsc} nos votos válidos mudou do 1º para o 2º turno em cada ${area}, em pontos percentuais. Cinza: não aumentou; quanto mais escura, maior o ganho. Passe o mouse para ver os votos dos dois turnos.`;
+  const explicaLista =
+    visao === "disputa"
+      ? `Os mesmos números do mapa, em lista: para cada ${area}, a fatia dos votos válidos de cada finalista no ${turno}º turno e, abaixo, a quantidade de votos. Clique no título de uma coluna para ordenar.`
+      : visao === "candidato"
+        ? `Fatia dos votos válidos e quantidade de votos de ${nomeEsc} em cada ${area}, no ${turno}º turno. Clique no título de uma coluna para ordenar.`
+        : `Fatia dos votos válidos de ${nomeEsc} no 1º e no 2º turno (votos abaixo) e a diferença de votos entre eles, por ${area}. Clique no título de uma coluna para ordenar.`;
   return (
     <>
       <Cabecalho
@@ -233,8 +247,8 @@ export default async function MapaVotos({
         )}
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
-        <Painel>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_30rem]">
+        <Painel titulo="Mapa" explicacao={explicaMapa}>
           {!malha.ok ? (
             <Erro
               mensagem={`Mapa indisponível: ${malha.erro} A tabela ao lado traz os mesmos números.`}
@@ -257,6 +271,7 @@ export default async function MapaVotos({
         </Painel>
         <Painel
           titulo={uf ? "Municípios" : "UFs"}
+          explicacao={explicaLista}
           className="lg:max-h-[46rem] lg:overflow-y-auto"
         >
           <TabelaRegioes
@@ -276,15 +291,16 @@ export default async function MapaVotos({
       {resumo.ok && (
         <Painel
           titulo={`Totais ${uf ? `de ${uf === "ZZ" ? "exterior" : uf}` : "do Brasil"}: todas as seções`}
+          explicacao="Votos de cada candidato nos dois turnos, somando todas as seções, e a diferença (2º turno menos 1º). Quem não foi ao 2º turno aparece com a diferença negativa: são os votos que ficaram livres para os finalistas. No fim, brancos, nulos e abstenções."
           className="mt-6"
         >
           <Tabela legenda="Votos por candidato nos dois turnos" compacta>
             <thead>
               <tr>
                 <th className={th}>Candidato</th>
-                <th className={thNum}>1º turno</th>
-                <th className={thNum}>2º turno</th>
-                <th className={thNum}>Diferença</th>
+                <th className={thNum}>1º turno (votos)</th>
+                <th className={thNum}>2º turno (votos)</th>
+                <th className={thNum}>Diferença (votos)</th>
               </tr>
             </thead>
             <tbody>
@@ -500,7 +516,9 @@ function TabelaRegioes({
                     const c = de(r, f?.nr_votavel);
                     return (
                       <td key={f?.nr_votavel} className={tdNum}>
-                        {pct(share(r, f?.nr_votavel))}
+                        <span data-filtro={share(r, f?.nr_votavel) ?? ""}>
+                          {pct(share(r, f?.nr_votavel))}
+                        </span>
                         <span className="text-tinta-3 block text-[11px]">
                           {numero(turno === 1 ? c?.votos_t1 : c?.votos_t2)}{" "}
                           votos

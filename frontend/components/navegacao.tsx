@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AlternarTema } from "./alternar-tema";
+import { Logo } from "./logo";
 
 const ITENS = [
   { href: "/", rotulo: "Visão geral" },
@@ -24,12 +25,17 @@ export function Navegacao() {
       className="border-linha bg-superficie sticky top-0 z-20 border-b md:h-screen md:border-r md:border-b-0"
     >
       <div className="flex items-center justify-between px-4 py-3 md:block md:px-5 md:py-6">
-        <Link href="/" className="block">
-          <span className="titulo block text-[1.35rem] leading-none font-bold">
-            Auditoria 2026
-          </span>
-          <span className="text-tinta-3 mt-1 hidden text-xs md:block">
-            Presidente · votação por seção
+        <Link href="/" className="flex items-center gap-2.5">
+          <Logo tamanho={34} className="text-tinta shrink-0" titulo="" />
+          <span>
+            <span className="titulo block text-[1.45rem] leading-none font-bold">
+              Escrutínio
+            </span>
+            <span className="text-tinta-3 mt-1 hidden text-[11px] leading-tight md:block">
+              Auditoria das eleições
+              <br />
+              presidenciais 2026
+            </span>
           </span>
         </Link>
         <div className="md:mt-3">

@@ -117,8 +117,11 @@ export default async function PaginaMapa({
       {!contagens.ok ? (
         <Erro mensagem={contagens.erro} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-          <Painel>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
+          <Painel
+            titulo="Mapa"
+            explicacao={`Cada ${uf ? "município" : "UF"} é pintado pela quantidade de alarmes da métrica escolhida acima: quanto mais escuro, mais alarmes. A cor mostra contagem, não gravidade. Passe o mouse para ver os números e clique para detalhar.`}
+          >
             {!malha.ok ? (
               <Erro
                 mensagem={`Mapa indisponível: ${malha.erro} A tabela ao lado traz os mesmos números.`}
@@ -165,7 +168,10 @@ export default async function PaginaMapa({
               </>
             )}
           </Painel>
-          <Painel titulo={uf ? "Municípios com alarmes" : "UFs"}>
+          <Painel
+            titulo={uf ? "Municípios com alarmes" : "UFs"}
+            explicacao={`Os mesmos números do mapa, em lista: seções de cada ${uf ? "município" : "UF"} e quantos alarmes da métrica escolhida apareceram. ${uf ? "Só aparecem municípios com ao menos um alarme." : ""} Clique no título de uma coluna para ordenar.`}
+          >
             <TabelaRegioes regioes={contagens.dados} uf={uf} valor={m.valor} />
           </Painel>
         </div>

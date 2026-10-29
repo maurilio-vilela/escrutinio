@@ -1,4 +1,9 @@
-# eleicoes2026 — Auditoria estatística da votação por seção
+<p><img src="frontend/public/logo.svg" alt="" width="56" height="56"></p>
+
+# Escrutínio — Auditoria das eleições presidenciais 2026
+
+*Escrutínio* é a apuração dos votos e, também, o exame minucioso de algo:
+este sistema faz o segundo sobre o primeiro.
 
 Aplicação local para auditoria estatística dos dados abertos do TSE de
 **votação por seção** da eleição presidencial de 2026 (1º e 2º turnos). Ela

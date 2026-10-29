@@ -169,8 +169,8 @@ def exportar_markdown(laudo_id: str, repo: Repo) -> PlainTextResponse:
     g = r["grounding"] or {}
     cabecalho = (
         f"<!-- laudo {r['id']} | escopo: {r['escopo_descricao']} | execução: "
-        f"{r['execucao_id']} | fonte: {r['fonte']} | modelo: {r['modelo']} | "
-        f"grounding: {'aprovado' if g.get('aprovado') else 'REPROVADO'} -->\n\n"
+        f"{r['execucao_id']} | fonte: {r['fonte']} | "
+        f"números: {'conferidos' if g.get('aprovado') else 'NÃO CONFERIDOS'} -->\n\n"
     )
     aviso = (
         ""

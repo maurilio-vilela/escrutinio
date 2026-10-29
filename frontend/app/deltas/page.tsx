@@ -1,13 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import {
-  BarraFiltros,
-  Campo,
-  Selecao,
-  hrefCom,
-  inteiro,
-  param,
-} from "@/components/filtros";
+import { BarraFiltros, hrefCom, inteiro, param } from "@/components/filtros";
 import {
   DispersaoDeltas,
   type PontoDelta,
@@ -24,6 +17,7 @@ import {
   th,
   thNum,
 } from "@/components/ui";
+import { CampoUfMunicipio } from "@/components/campo-uf-municipio";
 import { api, tentar } from "@/lib/api";
 import {
   NOMES_SITUACAO,
@@ -127,28 +121,12 @@ export default async function PaginaDeltas({
         ) : (
           metrica && <input type="hidden" name="metrica" value={metrica} />
         )}
-        <Campo rotulo="UF">
-          <Selecao
-            nome="uf"
-            valor={uf}
-            opcoes={(ufs.ok ? ufs.dados : []).map((u) => ({
-              valor: u.sg_uf,
-              rotulo: u.sg_uf === "ZZ" ? "Exterior" : u.sg_uf,
-            }))}
-          />
-        </Campo>
-        {municipios?.ok && (
-          <Campo rotulo="Município">
-            <Selecao
-              nome="municipio"
-              valor={municipio?.toString()}
-              opcoes={municipios.dados.map((x) => ({
-                valor: String(x.cd_municipio),
-                rotulo: nomeCurto(x.nm_municipio),
-              }))}
-            />
-          </Campo>
-        )}
+        <CampoUfMunicipio
+          ufs={ufs.ok ? ufs.dados : []}
+          uf={uf}
+          municipio={municipio}
+          municipiosIniciais={municipios?.ok ? municipios.dados : []}
+        />
       </BarraFiltros>
 
       {aba === "agregacoes" ? (
@@ -206,13 +184,8 @@ async function Deltas({
         <Painel
           titulo={`${metrica.descricao}: variação contra desvio`}
           className="mb-6"
+          explicacao={`Cada ponto é uma seção. No eixo horizontal, quanto a métrica mudou do 1º para o 2º turno; no vertical, quantos desvios essa mudança ficou acima ou abaixo do que aconteceu nas seções vizinhas. Aparecem os ${numero(nuvem.dados.itens.length)} maiores desvios. Linhas tracejadas marcam o limiar de 3 desvios; pontos laranja são alarmes, que além de passar do limiar são raros mesmo depois da correção para muitos testes.`}
         >
-          <p className="text-tinta-2 mb-2 text-sm">
-            Os {numero(nuvem.dados.itens.length)} maiores desvios gravados para
-            esta métrica. Linhas tracejadas: limiar de 3 desvios. Um ponto acima
-            do limiar só vira alarme quando também é raro depois da correção
-            para múltiplos testes.
-          </p>
           <DispersaoDeltas
             alarmes={nuvem.dados.itens
               .filter((d) => d.anomalia && d.tipo === "delta_extremo")
@@ -232,8 +205,11 @@ async function Deltas({
       {alarmes.dados.itens.length === 0 ? (
         <Vazio>Nenhum alarme de variação com esses filtros.</Vazio>
       ) : (
-        <Painel titulo="Alarmes">
-          <Tabela legenda="Alarmes de variação entre turnos">
+        <Painel
+          titulo="Alarmes"
+          explicacao="Seções cuja variação entre os turnos ficou muito fora do que aconteceu nas seções vizinhas (mesma zona ou município). Cada linha mostra a métrica, o valor no 1º e no 2º turno, quantos desvios isso representa e a raridade. Clique na seção para ver a ficha completa."
+        >
+          <Tabela legenda="Alarmes de variação entre turnos" paginada>
             <thead>
               <tr>
                 <th className={th}>Seção</th>
@@ -273,7 +249,21 @@ async function Deltas({
                         </span>
                       )}
                     </td>
-                    <td className={tdNum}>{valores(d, md)}</td>
+                    <td className={tdNum}>
+                      {valores(d, md)}
+                      {d.contagem_t1 != null && d.rotulo_contagem && (
+                        <span className="text-tinta-2 block text-[11px]">
+                          {numero(d.contagem_t1)} → {numero(d.contagem_t2)}{" "}
+                          {d.rotulo_contagem}
+                        </span>
+                      )}
+                      {d.base_t1 != null && d.rotulo_base && (
+                        <span className="text-tinta-3 block text-[11px]">
+                          de {numero(d.base_t1)} → {numero(d.base_t2)}{" "}
+                          {d.rotulo_base}
+                        </span>
+                      )}
+                    </td>
                     <td className={tdNum}>
                       {d.mediana_grupo === null
                         ? "—"
@@ -325,13 +315,11 @@ async function Agregacoes({
       <Vazio>Nenhuma seção de provável agregação com esses filtros.</Vazio>
     );
   return (
-    <Painel titulo="Prováveis agregações">
-      <p className="text-tinta-2 mb-3 text-sm">
-        O TSE agrega seções pequenas a outra do mesmo local, e isso pode mudar
-        entre turnos. Estas seções ficam fora dos alarmes porque a comparação
-        entre turnos não é direta.
-      </p>
-      <Tabela legenda="Seções de provável agregação">
+    <Painel
+      titulo="Prováveis agregações"
+      explicacao="O TSE junta seções pequenas a outra do mesmo local de votação, e isso pode mudar entre os turnos. Estas seções ficam fora dos alarmes porque a comparação entre turnos não é direta. A tabela mostra a situação de cada uma e os aptos nos dois turnos."
+    >
+      <Tabela legenda="Seções de provável agregação" paginada>
         <thead>
           <tr>
             <th className={th}>Seção</th>

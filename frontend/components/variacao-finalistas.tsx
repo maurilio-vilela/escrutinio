@@ -68,6 +68,7 @@ export function PainelVariacao({
   return (
     <Painel
       titulo="Do 1º para o 2º turno: como cada finalista variou"
+      explicacao={`Compara, em cada ${v.nivel === "uf" ? "UF" : "município"}, o resultado de cada finalista no 1º e no 2º turno: quantos votos ganhou ou perdeu e quanto sua fatia dos votos válidos subiu ou caiu, em pontos percentuais. Os cartões resumem em quantos lugares cada um cresceu; a tabela mostra lugar a lugar, com ▼ nas quedas e, na última coluna, quem ganhou mais votos.`}
       className="mt-6"
     >
       {lider && outro && (
@@ -176,10 +177,12 @@ export function PainelVariacao({
                     );
                     return (
                       <td key={f.nr_votavel} className={tdNum}>
-                        <Variacao
-                          v={x?.delta_votos}
-                          texto={sinal(x?.delta_votos)}
-                        />
+                        <span data-filtro={x?.delta_votos ?? ""}>
+                          <Variacao
+                            v={x?.delta_votos}
+                            texto={sinal(x?.delta_votos)}
+                          />
+                        </span>
                         <span className="text-tinta-3 block text-[11px]">
                           <Variacao
                             v={x?.delta_share}

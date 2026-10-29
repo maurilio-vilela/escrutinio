@@ -24,6 +24,7 @@ import {
   th,
   thNum,
 } from "@/components/ui";
+import { CampoUfMunicipio } from "@/components/campo-uf-municipio";
 import { api, tentar } from "@/lib/api";
 import { NOMES_TESTE, nomeCurto, numero, pct, pValor, z } from "@/lib/formato";
 import type { BenfordItem, Teste } from "@/lib/tipos";
@@ -145,28 +146,12 @@ export default async function PaginaDigitos({
             ]}
           />
         </Campo>
-        <Campo rotulo="UF">
-          <Selecao
-            nome="uf"
-            valor={filtros.uf}
-            opcoes={(ufs.ok ? ufs.dados : []).map((u) => ({
-              valor: u.sg_uf,
-              rotulo: u.sg_uf === "ZZ" ? "Exterior" : u.sg_uf,
-            }))}
-          />
-        </Campo>
-        {municipios?.ok && (
-          <Campo rotulo="Município">
-            <Selecao
-              nome="municipio"
-              valor={filtros.municipio?.toString()}
-              opcoes={municipios.dados.map((m) => ({
-                valor: String(m.cd_municipio),
-                rotulo: nomeCurto(m.nm_municipio),
-              }))}
-            />
-          </Campo>
-        )}
+        <CampoUfMunicipio
+          ufs={ufs.ok ? ufs.dados : []}
+          uf={filtros.uf}
+          municipio={filtros.municipio}
+          municipiosIniciais={municipios?.ok ? municipios.dados : []}
+        />
         <Campo rotulo="Candidato">
           <Selecao
             nome="candidato"
@@ -200,12 +185,12 @@ export default async function PaginaDigitos({
       ) : (
         <>
           <DetalheGrupo item={selecionado} />
-          <Painel titulo="Grupos" className="mt-6">
-            <p className="text-tinta-3 mb-3 text-xs">
-              Ordenados por alarme e significância. Grupos com menos de 100
-              observações aparecem como amostra insuficiente e não são testados.
-            </p>
-            <Tabela legenda="Grupos testados">
+          <Painel
+            titulo="Grupos"
+            className="mt-6"
+            explicacao="Cada linha é um grupo testado: um candidato, num turno, num município ou UF. A tabela mostra quão longe a distribuição de dígitos ficou do esperado e se isso virou alarme. Ordenados por alarme e significância. Grupos com menos de 100 seções com voto aparecem como amostra insuficiente e não são testados. O gráfico acima mostra o primeiro grupo da lista; clique no nome de um lugar para vê-lo no gráfico."
+          >
+            <Tabela legenda="Grupos testados" paginada>
               <thead>
                 <tr>
                   <th className={th}>Grupo</th>
@@ -290,7 +275,13 @@ function DetalheGrupo({ item: b }: { item: BenfordItem }) {
       : "Esperado (Benford)";
   const idx = b.digitos.indexOf(b.digito_maior_desvio);
   return (
-    <Painel>
+    <Painel
+      explicacao={
+        b.teste === "ultimo_digito"
+          ? "O gráfico mostra com que frequência cada dígito final (0 a 9) aparece nos votos deste candidato nas seções do grupo. As barras são o observado; a linha tracejada é o esperado para esse grupo, sem preferência por nenhum dígito. Barras muito acima ou abaixo da linha indicam um padrão raro."
+          : "O gráfico compara a frequência de cada dígito (barras) com a curva de Benford (linha tracejada). Votos por seção raramente seguem Benford, por isso este teste é só informativo e não gera alarme."
+      }
+    >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="titulo text-2xl font-bold">

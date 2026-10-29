@@ -42,8 +42,8 @@ export default async function VisaoGeral() {
         <Erro
           mensagem={
             m.banco_disponivel
-              ? "O motor estatístico ainda não foi executado sobre estes dados. Rode make stats (ou make pipeline-fixtures)."
-              : "O banco analítico ainda não existe. Rode make dados para baixar e processar os dados do TSE, ou make pipeline-fixtures para dados sintéticos."
+              ? "A análise estatística destes dados ainda não foi concluída. Volte em instantes."
+              : "Os dados ainda não foram carregados. Volte em instantes."
           }
         />
       </>
@@ -146,7 +146,11 @@ export default async function VisaoGeral() {
         </p>
       </Cabecalho>
 
-      <Painel className="mb-6">
+      <Painel
+        titulo="Régua de raridade"
+        explicacao="Cada marca é um alarme estatístico, numa linha por módulo de análise. Quanto mais à direita, menor a chance de aquele padrão aparecer por acaso (de “comum” a “1 em 1 trilhão”). Passe o mouse sobre uma marca para ver o caso e clique para abrir o detalhe."
+        className="mb-6"
+      >
         <ReguaRaridade faixas={faixas} />
       </Painel>
 
@@ -169,9 +173,10 @@ export default async function VisaoGeral() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <Painel
           titulo="Alarmes por UF"
+          explicacao="Quantos alarmes de cada módulo apareceram em cada UF: dígitos (último dígito dos votos fora do esperado), repetições (mesmo número de votos em muitas seções de uma zona) e seções com variação extrema entre os turnos. “Maior |z|” indica o quão extrema foi a maior variação, em desvios. Um ponto (·) significa nenhum alarme."
           acao={
             <Link href="/mapa" className="text-serie-1 text-sm">
               Ver no mapa →
@@ -214,12 +219,10 @@ export default async function VisaoGeral() {
         </Painel>
 
         <div className="flex flex-col gap-6">
-          <Painel titulo="Regras diretas">
-            <p className="text-tinta-2 mb-2 text-sm">
-              Seções que saíram de zero votos para votação normal, ou o
-              contrário, sem sinal de agregação. Não dependem de modelo
-              estatístico.
-            </p>
+          <Painel
+            titulo="Regras diretas"
+            explicacao="Seções que saíram de zero votos para votação normal, ou o contrário, sem sinal de agregação de seções. São apontadas por regra simples, sem modelo estatístico. Abaixo de cada uma, o 1º turno → 2º turno."
+          >
             {regrasDiretas.length === 0 ? (
               <p className="text-tinta-3 text-sm">Nenhum caso.</p>
             ) : (
@@ -242,7 +245,10 @@ export default async function VisaoGeral() {
             )}
           </Painel>
 
-          <Painel titulo="Dados e execução">
+          <Painel
+            titulo="Dados e execução"
+            explicacao="De onde vieram os dados e a conferência básica deles: quantas seções há, quantas aparecem nos dois turnos e quando a análise estatística foi executada."
+          >
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
               <dt className="text-tinta-3">Seções</dt>
               <dd className="num">{numero(m.secoes)}</dd>

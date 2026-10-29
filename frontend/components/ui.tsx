@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TabelaFiltravel } from "./filtro-colunas";
 
 export function Cabecalho({
   titulo,
@@ -26,13 +27,20 @@ export function Cabecalho({
   );
 }
 
+/**
+ * Quadro com título opcional e `explicacao`: uma ou duas frases, em
+ * linguagem de quem não é estatístico, dizendo o que o quadro mostra e como
+ * lê-lo. Toda tabela, gráfico e mapa do dashboard deve ter uma.
+ */
 export function Painel({
   titulo,
+  explicacao,
   children,
   acao,
   className = "",
 }: {
   titulo?: string;
+  explicacao?: React.ReactNode;
   children: React.ReactNode;
   acao?: React.ReactNode;
   className?: string;
@@ -42,11 +50,17 @@ export function Painel({
       className={`border-linha bg-superficie rounded-md border p-4 md:p-5 ${className}`}
     >
       {(titulo || acao) && (
-        <div className="mb-3 flex items-baseline justify-between gap-3">
+        <div className="mb-1 flex items-baseline justify-between gap-3">
           {titulo && <h2 className="text-base font-semibold">{titulo}</h2>}
           {acao}
         </div>
       )}
+      {explicacao && (
+        <p className="text-tinta-2 mb-3 max-w-4xl text-sm leading-relaxed">
+          {explicacao}
+        </p>
+      )}
+      {!explicacao && (titulo || acao) && <div className="mb-2" />}
       {children}
     </section>
   );
@@ -116,23 +130,27 @@ export function LinkTexto({
   );
 }
 
+/** Tabela com filtro por coluna. `paginada`: as linhas são só uma página. */
 export function Tabela({
   children,
   legenda,
   compacta = false,
+  paginada = false,
 }: {
   children: React.ReactNode;
   legenda?: string;
   compacta?: boolean;
+  paginada?: boolean;
 }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-      <table
+      <TabelaFiltravel
         className={`w-full border-collapse text-sm ${compacta ? "" : "min-w-[40rem]"}`}
+        paginada={paginada}
       >
         {legenda && <caption className="sr-only">{legenda}</caption>}
         {children}
-      </table>
+      </TabelaFiltravel>
     </div>
   );
 }
