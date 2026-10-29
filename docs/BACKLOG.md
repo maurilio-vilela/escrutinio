@@ -14,7 +14,8 @@
 | T07 | ✅ concluída | [entregas/T07.md](entregas/T07.md) |
 | T04 | ✅ concluída | [entregas/T04.md](entregas/T04.md) |
 | T08 | ✅ concluída | [entregas/T08.md](entregas/T08.md) |
-| T09 | ⏭️ próxima | — |
+| T09 | ✅ concluída | [entregas/T09.md](entregas/T09.md) |
+| T10 | ⏭️ próxima | — |
 Convenção: cada tarefa indica a **persona** que assume o controle, o
 entregável e o **critério de aceite** que o Tech Lead valida antes de
 liberar a próxima. Uma tarefa por iteração.

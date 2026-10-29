@@ -172,6 +172,9 @@ Chave composta de seção: `(sg_uf, cd_municipio, nr_zona, nr_secao)`.
 Detalhamento completo sairá em `docs/METODOLOGIA.md` na Época 2.
 
 ### 7.1 Lei de Benford agrupada
+
+> Revisado pela ADR-009: Benford (1º e 2º dígitos) é exibido como informação e
+> o teste do último dígito com expectativa suave é o que gera anomalia.
 - Unidade de observação: `qt_votos` do candidato em cada seção.
 - Agrupamento: **município** e **UF** (nunca a seção isolada). Grupos com
   `n < N_MIN` (padrão 100 seções) são reportados como "amostra insuficiente".
@@ -275,6 +278,7 @@ de linhas, estados de carregamento e vazio em todas as telas.
 - **ADR-005** Seções agregadas tratadas como categoria própria, não como anomalia.
 - **ADR-006** Next.js 16 em vez de 15 (vulnerabilidades no PostCSS do Next 15).
 - **ADR-007** `uv` como gerenciador do ambiente Python.
+- **ADR-009** Benford informativo; último dígito com expectativa suave gera anomalia.
 - **ADR-008** Expectativa local (beta-binomial) como modelo principal de repetições.
 
 ---

@@ -1,6 +1,6 @@
 # Metodologia estatística
 
-**Versão:** 1 (T08, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
+**Versão:** 1.1 (T09, 2026-10-28) · Responsável: Cientista de Dados / Estatístico
 
 Este documento descreve o que o motor estatístico calcula, por que, e quais
 são os limites de cada teste. Ele é a referência para interpretar a API, o
@@ -32,31 +32,55 @@ dashboard e o laudo.
 | beta-binomial | ajuste por momentos de preferência média `p` e sobredispersão `ρ` (correlação intra-classe) |
 | raridade | `1/p` em texto pt-BR ("cerca de 1 em 2,5 mil") |
 
-## Lei de Benford agrupada (T09)
+## Testes de dígitos agrupados: Benford e último dígito (T09)
 
 - **Unidade:** votos de cada candidato em cada seção (zeros excluídos).
-- **Agrupamento:** município e UF. Seção isolada nunca é testada: tem um só
-  número por candidato.
-- **Amostra mínima:** `BENFORD_N_MIN` observações (padrão 100). Grupos menores
-  são marcados como `amostra_insuficiente` e não recebem p-value.
-- **Testes:** 1º dígito (1–9) e 2º dígito (0–9).
-- **Métricas:** qui-quadrado e p-value; **MAD** (desvio absoluto médio) com as
-  faixas de Nigrini; para o 2º dígito, a média do dígito comparada a 4,187
-  (teste "2BL" de Mebane).
-- **Métrica principal: MAD.** O qui-quadrado rejeita qualquer desvio mínimo
-  quando `n` é grande.
-- **Ressalva sobre o 1º dígito:** votos por seção variam em uma faixa estreita
-  (seções têm até ~500 eleitores). A Lei de Benford exige dados espalhados por
-  várias ordens de grandeza. O teste do 1º dígito é reportado com o campo
-  `aplicabilidade` e não deve ser usado isoladamente. O 2º dígito é o indicador
-  usado na literatura de forense eleitoral (Mebane).
+- **Agrupamento:** município e UF. Seção isolada nunca é testada.
+- **Amostra mínima:** `BENFORD_N_MIN` observações (padrão 100). Abaixo disso o
+  grupo fica como `amostra_insuficiente`, sem p-value e sem anomalia.
 
-| Faixa MAD | 1º dígito | 2º dígito |
+| Teste | Referência esperada | Papel |
 |---|---|---|
-| Conformidade próxima | ≤ 0,006 | ≤ 0,008 |
-| Aceitável | ≤ 0,012 | ≤ 0,010 |
-| Marginal | ≤ 0,015 | ≤ 0,012 |
-| Não conformidade | > 0,015 | > 0,012 |
+| `1bl` — 1º dígito | Lei de Benford | **Informativo.** Curva exibida no dashboard |
+| `2bl` — 2º dígito | Lei de Benford; média 4,187 (Mebane) | **Informativo.** Curva exibida no dashboard |
+| `ultimo_digito` — último dígito (valores ≥ 10) | Expectativa suave do próprio grupo | **Gera anomalia** |
+
+### Por que Benford é informativo e não gera anomalia
+
+Votos por seção ficam numa faixa estreita (as seções têm até ~500 eleitores).
+Nessa situação, o 1º dígito é dominado pelo tamanho típico da seção, e o 2º
+dígito depende do patamar de votos do candidato em cada lugar. Na base real de
+2026, 99,9% dos municípios e 39% das UFs ficam em "não conformidade" com
+Benford no 2º dígito, sem nenhum indício de problema. Comparar o município com
+o restante da UF também falha, porque os patamares de voto variam entre
+vizinhos. A literatura chega à mesma conclusão (Deckert, Myagkov & Ordeshook,
+2011, *Political Analysis*). Por isso as curvas são calculadas e exibidas, como
+pedido no escopo, mas não disparam alertas. Ver ADR-009.
+
+Métricas reportadas para 1BL e 2BL: qui-quadrado, p-value e q-value, MAD com as
+faixas de Nigrini, MAD esperado só pelo acaso e, no 2º dígito, a média do dígito
+com seu z-score.
+
+### Último dígito com expectativa suave
+
+Arredondamento e números inventados aparecem no dígito das unidades (excesso de
+0 e 5, preferência por certos dígitos). Para cada grupo:
+
+1. Monta-se o histograma `h[v]` dos votos.
+2. Suaviza-se com média móvel de 10 unidades: `ĥ[v] = média de h[v−5 … v+4]`.
+   Uma tendência linear passa intacta; picos em valores redondos se diluem.
+3. Esperado do dígito `d` = soma de `ĥ[v]` para `v ≥ 10` com `v mod 10 = d`.
+4. Qui-quadrado de aderência, q-value por Benjamini-Hochberg e MAD.
+
+Aplicabilidade `limitada` se o desvio-padrão dos votos do grupo for menor que 5
+(poucos valores distintos).
+
+**Anomalia:** aplicabilidade adequada **e** `q < 0,01` **e** `MAD > 0,012`.
+O MAD esperado só pelo acaso (`mad_acaso`) é reportado para dar escala.
+
+Resultado de referência: nas fixtures, os dois grupos com anomalia plantada
+(A6, votos arredondados; A1, 15 seções com 114 votos) são os únicos
+apontados. Na base real de 2026, 1 entre 3.602 testes adequados.
 
 ## Repetições exatas concentradas (T10)
 
