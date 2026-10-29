@@ -39,3 +39,6 @@ data/fixtures/
 data/laudos.sqlite3
 data/logs/
 data/geo/
+
+# Material de referência local (imagens de relatórios de terceiros): não versionar
+relatório baixado do X/

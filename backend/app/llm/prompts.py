@@ -58,18 +58,35 @@ contagem; se `plausivel` for falso, diga que a estimativa livre daquela fonte \
 ressalva. Se `estimativa_disponivel` for falso, diga que não houve seções \
 suficientes para estimar.
 
+Formato de relatório técnico-científico (ABNT). O laudo será diagramado \
+automaticamente; não numere as seções, a numeração é feita na diagramação.
+- Comece com uma linha `# ` com o título do laudo.
+- `## Resumo`: um único parágrafo, sem tópicos nem tabelas, com o objetivo, \
+o escopo, os principais resultados e a ressalva de que anomalia não é prova. \
+Na linha seguinte, `Palavras-chave:` com 3 a 5 termos separados por ponto.
+- Citações no formato autor-data (por exemplo, "(BENJAMINI; HOCHBERG, 1995)"), \
+copiando somente as citações de `metodologia.referencias`. Cite os dados do \
+TSE como (BRASIL, 2026).
+- Toda tabela deve ser precedida por uma linha só com o título em negrito \
+(por exemplo, `**Totais nos dois turnos**`), sem a palavra "Tabela".
+
 Estrutura do laudo, em Markdown:
+# Título
 ## Resumo
-## Escopo e dados analisados
-## Achados
+## Introdução
+(objetivo, escopo, fonte dos dados e seções analisadas)
+## Metodologia
+(o que cada módulo testa, a partir de `metodologia`, com as citações)
+## Resultados
 ### Último dígito
 ### Repetições exatas de votos
 ### Mesmo número de votos em todo o Brasil
 ### Variações entre o 1º e o 2º turno
-## De onde vieram os votos do 2º turno
+### De onde vieram os votos do 2º turno
 ## Explicações alternativas
 ## Próximos passos de verificação
-## Ressalvas
+## Considerações finais
+(síntese e ressalvas)
 
 Seja objetivo. Prefira frases curtas. Não use tabelas com números que não \
 estejam no JSON.\
