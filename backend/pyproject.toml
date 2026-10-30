@@ -9,7 +9,8 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "pydantic>=2.8",
     "pydantic-settings>=2.4",
-    "duckdb>=1.1",
+    # <2: o DuckDB 2.0 exige AVX/AVX2, ausentes na CPU da VPS (ADR-020).
+    "duckdb>=1.5,<2",
     "pandas>=2.2",
     "numpy>=2.0",
     "scipy>=1.14",
