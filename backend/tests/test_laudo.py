@@ -5,9 +5,10 @@ from pathlib import Path
 import duckdb
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.messages import AIMessage
 
 from app.core.config import Settings
-from app.llm.chain import LLMIndisponivel, criar_modelo, gerar_laudo
+from app.llm.chain import LaudoTruncado, LLMIndisponivel, criar_modelo, gerar_laudo
 from app.llm.grounding import extrair_numeros, validar
 from app.llm.prompts import SYSTEM_PROMPT
 from app.schemas.relatorio import RelatorioAnomalias
@@ -153,3 +154,24 @@ def test_grounding_milhar_e_magnitude_de_queda() -> None:
     assert r.aprovado, r.numeros_sem_lastro
     # a magnitude não abre brecha para números inventados
     assert not validar("queda de 2.960.240 eleitores", dados).aprovado
+
+
+class _ModeloCortado(FakeListChatModel):
+    """Responde como a API quando a saída para no limite de tokens."""
+
+    def invoke(self, *_a, **_k):  # type: ignore[override]
+        return AIMessage(
+            "## Resumo\nNa zona 12, seção", response_metadata={"stop_reason": "max_tokens"}
+        )
+
+
+def test_cadeia_recusa_laudo_cortado(relatorio: RelatorioAnomalias) -> None:
+    with pytest.raises(LaudoTruncado):
+        gerar_laudo(relatorio, _ModeloCortado(responses=["x"]), "falso")
+
+
+def test_criar_modelo_streaming_com_limite_alto() -> None:
+    assert Settings.model_fields["llm_max_tokens"].default == 32000
+    m = criar_modelo(Settings(anthropic_api_key="sk-teste", llm_max_tokens=32000))
+    assert m.streaming  # type: ignore[attr-defined]
+    assert m._get_request_payload([("human", "oi")])["max_tokens"] == 32000  # type: ignore[attr-defined]
