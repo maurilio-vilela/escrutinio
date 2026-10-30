@@ -83,8 +83,12 @@ def criar_modelo(s: Settings) -> BaseChatModel:
 def _texto(msg: BaseMessage) -> str:
     if isinstance(msg.content, str):
         return msg.content
+    # Com streaming e raciocínio, o texto chega como string solta na lista, ao
+    # lado do bloco de thinking; sem streaming, como bloco {"type": "text"}.
     partes = [
-        b.get("text", "") for b in msg.content if isinstance(b, dict) and b.get("type") == "text"
+        b if isinstance(b, str) else b.get("text", "")
+        for b in msg.content
+        if isinstance(b, str) or (isinstance(b, dict) and b.get("type") == "text")
     ]
     return "".join(partes)
 

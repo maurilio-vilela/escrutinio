@@ -175,3 +175,10 @@ def test_criar_modelo_streaming_com_limite_alto() -> None:
     m = criar_modelo(Settings(anthropic_api_key="sk-teste", llm_max_tokens=32000))
     assert m.streaming  # type: ignore[attr-defined]
     assert m._get_request_payload([("human", "oi")])["max_tokens"] == 32000  # type: ignore[attr-defined]
+
+
+def test_texto_de_resposta_em_streaming_com_raciocinio() -> None:
+    from app.llm.chain import _texto
+
+    msg = AIMessage([{"type": "thinking", "thinking": "", "index": 0}, "## Resumo\nTexto."])
+    assert _texto(msg) == "## Resumo\nTexto."
