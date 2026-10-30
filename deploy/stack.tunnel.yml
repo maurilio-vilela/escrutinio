@@ -1,7 +1,8 @@
 # Cloudflare Tunnel: o cloudflared abre uma conexão de saída para a Cloudflare
 # e entrega o tráfego ao site pela rede interna. Nenhuma porta fica aberta no
-# servidor. O token do túnel vem do segredo escrutinio_cloudflared_token; no
-# painel da Cloudflare, o hostname público aponta para http://web:3000.
+# servidor. O token do túnel vem do segredo escrutinio_cloudflared_token.
+# O túnel é gerenciado pela linha de comando (cloudflared tunnel create/route
+# dns, docs/DEPLOY.md): todo hostname roteado para ele vai para --url.
 services:
   web:
     environment:
@@ -11,7 +12,7 @@ services:
 
   cloudflared:
     image: cloudflare/cloudflared:2026.10.0
-    command: tunnel --no-autoupdate run --token-file /run/secrets/cloudflared_token
+    command: tunnel --no-autoupdate run --url http://web:3000 --token-file /run/secrets/cloudflared_token
     secrets:
       - source: escrutinio_cloudflared_token
         target: cloudflared_token

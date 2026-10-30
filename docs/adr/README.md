@@ -25,3 +25,4 @@ a anterior quando a decisão muda.
 | [017](017-docker-swarm.md) | Publicação em Docker Swarm, com a base preparada fora do servidor | Aceita |
 | [018](018-analise-por-zona.md) | Análise por zona: a zona como unidade antes da seção | Aceita |
 | [019](019-seguranca-para-publicacao.md) | Segurança para a publicação | Aceita |
+| [020](020-implantacao-na-vps.md) | Implantação na VPS compartilhada: stack isolada, túnel próprio e DuckDB 1.5 | Aceita |

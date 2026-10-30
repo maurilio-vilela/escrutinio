@@ -2,6 +2,32 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.12.0] - 2026-10-30
+
+### Publicação em escrutiniobrasil.com.br (ADR-020, T39)
+- **No ar:** o site está publicado em https://escrutiniobrasil.com.br (e
+  `www`), pela VPS com Docker Swarm e pelo túnel `escrutinio` da Cloudflare.
+- **Isolamento:** stack, rede, pasta (`/srv/escrutinio`) e segredos próprios,
+  sem nenhuma porta aberta. Nada do que já rodava na VPS foi alterado.
+- **Laudos prontos:** o Brasil e as 27 UFs, todos aprovados na conferência
+  dos números. Os laudos anteriores ficaram defasados e foram apagados (há
+  backup local). A geração pelo público continua desligada.
+- **Código:** repositório privado `maurilio-vilela/escrutinio` no GitHub.
+
+### Corrigido
+- **Laudos cortados:**
+  - os laudos nacionais passavam de 16 mil tokens e eram gravados cortados no
+    meio de uma frase;
+  - o limite subiu para 32 mil, com streaming;
+  - uma resposta que para no limite vira erro, nunca laudo publicado.
+- **Laudo vazio com streaming:** com raciocínio, o texto chega como string
+  solta na lista de conteúdo; o extrator agora a lê.
+- **DuckDB na VPS:**
+  - a CPU da VPS não tem AVX/AVX2, e o DuckDB 2.0 derrubava a API (SIGILL);
+  - o projeto fixa `duckdb>=1.5,<2`;
+  - a base foi convertida para o formato 1.5 e conferida tabela a tabela,
+    sem diferença.
+
 ## [1.11.0] - 2026-10-29
 
 ### Segurança: segunda auditoria `security-audit` (ADR-019, T38)

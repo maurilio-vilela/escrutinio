@@ -44,7 +44,9 @@ class Settings(BaseSettings):
     # de amostragem em 21/10/2026; o controle é o nível de esforço.
     llm_model: str = "claude-opus-5-5"
     llm_effort: str = "medium"
-    llm_max_tokens: int = 16000
+    # Laudos nacionais passam de 16 mil tokens; com 16000 eles saíam cortados
+    # no meio de uma frase (T39). Acima disso o modelo usa streaming.
+    llm_max_tokens: int = 32000
     llm_top_n: int = 10
     anthropic_api_key: str | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
 

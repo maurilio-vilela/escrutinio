@@ -14,7 +14,7 @@ A base é gerada fora do servidor. O servidor só lê o arquivo pronto (ADR-017)
 | web | ~70 MiB | ~95 MiB | 512 MiB |
 
 Disco no servidor:
-- `eleicoes2026.duckdb`: 632 MB;
+- `eleicoes2026.duckdb`: 536 MB (formato DuckDB 1.5);
 - `geo/`: 6 MB;
 - imagens: 2,05 GB (API) + 330 MB (site).
 
@@ -33,36 +33,52 @@ Sem `ESCRUTINIO_DADOS`, a stack usa a pasta `data/` do projeto.
 
 ## No servidor (VPS com Swarm)
 
-1. **Código e imagens.** Num nó só, a VPS pode gerar as próprias imagens:
-   `git clone` e `make stack-build TAG=1.8.0`. Com mais de um nó, publique as
-   imagens num registro e use `REGISTRY=ghcr.io/<conta>/`.
-2. **Dados.** Copie só o necessário, gerado na máquina local:
+Em produção desde 30/10/2026, numa VPS compartilhada com outros sistemas
+(ADR-020). Tudo do Escrutínio fica isolado lá:
+- **Stack:** `escrutinio`;
+- **Arquivos:** `/srv/escrutinio/data` e `/srv/escrutinio/app` (só `deploy/` e
+  `Makefile`);
+- **Segredos:** `escrutinio_*`;
+- **Portas:** nenhuma.
+
+A CPU da VPS não tem AVX/AVX2, por isso o DuckDB fica na linha 1.5.
+
+1. **Imagens.** São geradas na máquina local e levadas por SSH, sem
+   registro:
    ```bash
-   rsync -av --progress data/eleicoes2026.duckdb data/geo data/laudos.sqlite3 \
-       usuario@vps:/srv/escrutinio/data/
+   make stack-build TAG=1.12.0
+   docker save escrutinio-api:1.12.0 escrutinio-web:1.12.0 | gzip -1 | ssh dialogix-vps 'gunzip | docker load'
    ```
-   A pasta deve pertencer ao usuário `HOST_UID:HOST_GID` (padrão
-   1000:1000), que é quem grava os laudos e o cache de mapas.
-3. **Segredo da chave do laudo.** Crie uma vez, sem deixar a chave no
-   histórico do shell:
+2. **Dados.** Copie a base, os mapas e os laudos gerados localmente. A
+   pasta pertence a 1000:1000 (`HOST_UID:HOST_GID`).
    ```bash
-   read -rs CHAVE && printf '%s' "$CHAVE" | docker secret create escrutinio_anthropic_api_key -
+   rsync -a data/eleicoes2026.duckdb data/geo data/laudos.sqlite3 data/reports dialogix-vps:/srv/escrutinio/data/
+   rsync -a deploy Makefile dialogix-vps:/srv/escrutinio/app/
    ```
-4. **Cloudflare Tunnel.**
-   - No painel Zero Trust da Cloudflare, crie um túnel e copie o token.
-   - Ainda no painel, aponte o hostname `escrutiniobrasil.com.br` para
-     `http://web:3000`.
-   - Na VPS, guarde o token como segredo:
-     ```bash
-     read -rs TOKEN && printf '%s' "$TOKEN" | docker secret create escrutinio_cloudflared_token -
-     ```
-5. **Implantar.** Com o segredo do túnel criado, `PUBLICACAO=tunnel` é o
-   padrão. Nenhuma porta fica aberta no servidor.
+3. **Segredos.** Crie uma vez, mandando os valores pelo SSH sem mostrá-los:
    ```bash
-   make stack-deploy ESCRUTINIO_DADOS=/srv/escrutinio/data TAG=1.10.0
+   sed -n 's/^ANTHROPIC_API_KEY=//p' .env | tr -d '\n' | ssh dialogix-vps 'docker secret create escrutinio_anthropic_api_key -'
+   tr -d '\n' < ~/.escrutinio-tunnel-token | ssh dialogix-vps 'docker secret create escrutinio_cloudflared_token -'
    ```
-   O comando espera os serviços ficarem saudáveis. Se a versão nova falhar,
-   o Swarm volta à anterior.
+4. **Cloudflare Tunnel.** O túnel `escrutinio` é gerenciado pela linha de
+   comando, com o certificado da zona (`~/.cloudflared/cert.escrutinio.pem`):
+   ```bash
+   export TUNNEL_ORIGIN_CERT=~/.cloudflared/cert.escrutinio.pem
+   cloudflared tunnel create escrutinio
+   cloudflared tunnel route dns escrutinio escrutiniobrasil.com.br
+   cloudflared tunnel route dns escrutinio www.escrutiniobrasil.com.br
+   cloudflared tunnel token escrutinio > ~/.escrutinio-tunnel-token
+   ```
+   O contêiner `cloudflared` da stack entrega todo hostname do túnel a
+   `http://web:3000`.
+5. **Implantar** na VPS:
+   ```bash
+   cd /srv/escrutinio/app
+   ESCRUTINIO_DADOS=/srv/escrutinio/data TAG=1.12.0 HOST_UID=1000 HOST_GID=1000 \
+       PUBLICACAO=tunnel bash deploy/implantar.sh
+   ```
+   Com a mesma `TAG` e uma imagem nova, force a troca:
+   `docker service update --force --image escrutinio-api:1.12.0 escrutinio_api`.
 
 ## Atualizar
 
@@ -78,12 +94,14 @@ Sem `ESCRUTINIO_DADOS`, a stack usa a pasta `data/` do projeto.
 
 ## Na frente do site
 
-A stack publica HTTP simples na `WEB_PORT`. HTTPS e domínio ficam na frente
-dela, com duas opções:
-- a Cloudflare, com proxy ou Cloudflare Tunnel;
-- o proxy reverso que a VPS já usar (Traefik, Nginx), ligado à rede da stack.
+A Cloudflare fica na frente, pelo túnel `escrutinio` (proxy, HTTPS e cache).
+O Traefik e o `cloudflared` do sistema, que já existiam na VPS, não são
+usados nem alterados.
 
-A escolha fica para o momento da publicação.
+Ao ativar o proxy, a Cloudflare injeta o script de Web Analytics
+(`static.cloudflareinsights.com`). O CSP do site o bloqueia: um erro no
+console, sem efeito no site. Para usar o Web Analytics, libere esse host no CSP
+ou desligue a injeção automática no painel.
 
 ## Segurança em produção (ADR-019)
 

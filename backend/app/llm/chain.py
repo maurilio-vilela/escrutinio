@@ -35,6 +35,11 @@ class LaudoRecusado(RuntimeError):
     """O modelo recusou a tarefa (stop_reason = refusal)."""
 
 
+class LaudoTruncado(RuntimeError):
+    """A resposta parou no limite de tokens (stop_reason = max_tokens): o texto
+    acabaria no meio de uma frase e não pode ser publicado."""
+
+
 @dataclass
 class LaudoGerado:
     texto: str
@@ -65,6 +70,9 @@ def criar_modelo(s: Settings) -> BaseChatModel:
         model=s.llm_model,
         api_key=s.anthropic_api_key,
         max_tokens=s.llm_max_tokens,
+        # Com max_tokens alto o SDK exige streaming (resposta longa demais para
+        # uma requisição única); o invoke junta os pedaços numa só mensagem.
+        streaming=True,
         output_config={"effort": s.llm_effort},
         max_retries=2,
         default_request_timeout=600,
@@ -75,8 +83,12 @@ def criar_modelo(s: Settings) -> BaseChatModel:
 def _texto(msg: BaseMessage) -> str:
     if isinstance(msg.content, str):
         return msg.content
+    # Com streaming e raciocínio, o texto chega como string solta na lista, ao
+    # lado do bloco de thinking; sem streaming, como bloco {"type": "text"}.
     partes = [
-        b.get("text", "") for b in msg.content if isinstance(b, dict) and b.get("type") == "text"
+        b if isinstance(b, str) else b.get("text", "")
+        for b in msg.content
+        if isinstance(b, str) or (isinstance(b, dict) and b.get("type") == "text")
     ]
     return "".join(partes)
 
@@ -102,6 +114,10 @@ def gerar_laudo(
         meta = getattr(resposta, "response_metadata", {}) or {}
         if meta.get("stop_reason") == "refusal":
             raise LaudoRecusado(f"O modelo recusou a geração do laudo: {meta.get('stop_details')}")
+        if meta.get("stop_reason") == "max_tokens":
+            raise LaudoTruncado(
+                f"O laudo atingiu o limite de {getattr(modelo, 'max_tokens', '?')} tokens de saída."
+            )
         a, b = _uso(resposta)
         tok_in, tok_out = tok_in + a, tok_out + b
         texto = _texto(resposta).strip()
