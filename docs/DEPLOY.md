@@ -98,6 +98,10 @@ A Cloudflare fica na frente, pelo túnel `escrutinio` (proxy, HTTPS e cache).
 O Traefik e o `cloudflared` do sistema, que já existiam na VPS, não são
 usados nem alterados.
 
+Rate limiting na Cloudflare (regra "Escrutinio - limite por IP em todas as
+rotas"): 120 pedidos por IP a cada 10 s nos dois hostnames, com bloqueio de
+10 s. Esse teto vem antes do limite por visitante do proxy do site.
+
 Ao ativar o proxy, a Cloudflare injeta o script de Web Analytics
 (`static.cloudflareinsights.com`). O CSP do site o bloqueia: um erro no
 console, sem efeito no site. Para usar o Web Analytics, libere esse host no CSP
