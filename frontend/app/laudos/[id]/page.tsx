@@ -1,14 +1,34 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { AtualizarEnquanto } from "@/components/atualizar-enquanto";
 import { Erro, Painel } from "@/components/ui";
 import { api, tentar } from "@/lib/api";
-import { dataHora } from "@/lib/formato";
+import { NOME_UF, dataHora } from "@/lib/formato";
 import { SeloLaudo } from "@/components/selo-laudo";
 
-export const metadata: Metadata = { title: "Laudo" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const r = await tentar(api.laudo(id));
+  if (!r.ok) return pagina("Laudo");
+  const e = r.dados.escopo;
+  const onde =
+    e.nivel === "brasil"
+      ? "Brasil"
+      : e.nivel === "uf" && e.sg_uf
+        ? (NOME_UF[e.sg_uf] ?? e.sg_uf)
+        : r.dados.escopo_descricao;
+  return pagina(
+    `Laudo · ${onde}`,
+    `Laudo estatístico da votação por seção (${onde}), nas Eleições Presidenciais 2026. Cada número citado foi conferido no relatório de origem.`,
+  );
+}
 export const dynamic = "force-dynamic";
 
 export default async function PaginaLaudo({

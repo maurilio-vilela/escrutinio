@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { AtualizarEnquanto } from "@/components/atualizar-enquanto";
 import { FormLaudo } from "@/components/form-laudo";
 import { SeloLaudo } from "@/components/selo-laudo";
@@ -16,7 +17,10 @@ import { ComoFunciona, TabelaExplicativa } from "@/components/como-funciona";
 import { api, tentar } from "@/lib/api";
 import { dataHora } from "@/lib/formato";
 
-export const metadata: Metadata = { title: "Laudos" };
+export const metadata: Metadata = pagina(
+  "Laudos",
+  "Laudos estatísticos do Brasil e de cada estado, com cada número conferido no relatório de origem. Leitura e download em PDF.",
+);
 export const dynamic = "force-dynamic";
 
 export default async function PaginaLaudos() {

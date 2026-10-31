@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import {
   BarraFiltros,
   Campo,
@@ -30,7 +31,10 @@ import { api, tentar } from "@/lib/api";
 import { NOMES_TESTE, nomeCurto, numero, pct, pValor, z } from "@/lib/formato";
 import type { BenfordItem, Teste } from "@/lib/tipos";
 
-export const metadata: Metadata = { title: "Dígitos" };
+export const metadata: Metadata = pagina(
+  "Dígitos",
+  "Testes de dígitos (último dígito e Benford) sobre os votos de cada seção.",
+);
 export const dynamic = "force-dynamic";
 
 const EXPLICACAO: Record<Teste, string> = {

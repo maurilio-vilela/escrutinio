@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import {
   BarraFiltros,
   Campo,
@@ -29,7 +30,10 @@ import { NOMES_SITUACAO, nomeCurto, numero } from "@/lib/formato";
 import type { Candidato, ComparativoSecao } from "@/lib/tipos";
 import { corPartido, rotuloCandidato } from "@/lib/votos";
 
-export const metadata: Metadata = { title: "Comparativo entre turnos" };
+export const metadata: Metadata = pagina(
+  "Comparativo entre turnos",
+  "Abstenções, brancos, nulos e votos dos finalistas comparados entre o 1º e o 2º turno.",
+);
 export const dynamic = "force-dynamic";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;

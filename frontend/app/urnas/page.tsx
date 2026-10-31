@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { ComoFunciona, TabelaExplicativa } from "@/components/como-funciona";
 import {
   Cabecalho,
@@ -21,7 +22,10 @@ import type {
 } from "@/lib/tipos";
 import { corPartido } from "@/lib/votos";
 
-export const metadata: Metadata = { title: "Horário e biometria" };
+export const metadata: Metadata = pagina(
+  "Horário e biometria",
+  "Horário de encerramento das urnas e liberação de eleitores sem biometria, seção por seção.",
+);
 export const dynamic = "force-dynamic";
 
 type Finalista = NonNullable<UrnasResumo["finalistas"]>[number];

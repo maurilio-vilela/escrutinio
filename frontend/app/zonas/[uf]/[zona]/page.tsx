@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { notFound } from "next/navigation";
 import { hrefCom, param } from "@/components/filtros";
 import { Chips } from "@/components/abas-mapa";
@@ -31,7 +32,10 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { uf, zona } = await params;
-  return { title: `Zona ${zona}/${uf}` };
+  return pagina(
+    `Zona ${zona}/${uf}`,
+    `Alarmes estatísticos das seções da zona eleitoral ${zona} (${uf}), Eleições Presidenciais 2026.`,
+  );
 }
 
 function nome(f: Finalista[], nr: number | null): string {

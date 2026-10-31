@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { AbasMapa } from "@/components/abas-mapa";
 import { hrefCom, param } from "@/components/filtros";
 import {
@@ -22,7 +23,10 @@ import { LIMITES_MUNICIPIO, LIMITES_UF, projetar } from "@/lib/mapa";
 import { nomeCurto, numero, z } from "@/lib/formato";
 import type { ContagemRegiao } from "@/lib/tipos";
 
-export const metadata: Metadata = { title: "Mapa" };
+export const metadata: Metadata = pagina(
+  "Mapa",
+  "Mapa dos alarmes estatísticos por estado e município.",
+);
 export const dynamic = "force-dynamic";
 
 const METRICAS = {
