@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { ReguaRaridade } from "@/components/regua-raridade";
 import {
   Cabecalho,
@@ -16,7 +17,7 @@ import { ListaChecagens, SeloResumo } from "@/components/checagens";
 import { api, tentar } from "@/lib/api";
 import { nomeCurto, numero, pct, pValor, z } from "@/lib/formato";
 
-export const metadata: Metadata = { title: "Cluster de repetição" };
+export const metadata: Metadata = pagina("Cluster de repetição");
 export const dynamic = "force-dynamic";
 
 export default async function DetalheRepeticao({

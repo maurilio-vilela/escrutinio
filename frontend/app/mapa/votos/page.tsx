@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { AbasMapa, Chips } from "@/components/abas-mapa";
 import { hrefCom, inteiro, param } from "@/components/filtros";
 import { PainelVariacao } from "@/components/variacao-finalistas";
@@ -35,7 +36,10 @@ import {
   rotuloCandidato,
 } from "@/lib/votos";
 
-export const metadata: Metadata = { title: "Mapa de votos" };
+export const metadata: Metadata = pagina(
+  "Mapa de votos",
+  "Mapa da disputa presidencial por município, nos dois turnos de 2026.",
+);
 export const dynamic = "force-dynamic";
 
 type Visao = "disputa" | "candidato" | "ganho";

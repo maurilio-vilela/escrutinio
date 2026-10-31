@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import {
   BarraFiltros,
   Campo,
@@ -25,7 +26,10 @@ import { AbasRepeticoes } from "@/components/abas-repeticoes";
 import { api, tentar } from "@/lib/api";
 import { nomeCurto, numero, pct, pValor, z } from "@/lib/formato";
 
-export const metadata: Metadata = { title: "Repetições" };
+export const metadata: Metadata = pagina(
+  "Repetições",
+  "Grupos de seções com contagens de votos idênticas, e a chance de isso ocorrer por acaso.",
+);
 export const dynamic = "force-dynamic";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;

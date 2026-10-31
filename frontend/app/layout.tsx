@@ -6,6 +6,13 @@ import {
   Source_Serif_4,
 } from "next/font/google";
 import { Casca } from "@/components/casca";
+import {
+  DESCRICAO,
+  NOME,
+  PREVIA,
+  PREVIA_TWITTER,
+  SITE_URL,
+} from "@/lib/metadados";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -29,10 +36,13 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Escrutínio", template: "%s · Escrutínio" },
-  applicationName: "Escrutínio",
-  description:
-    "Auditoria estatística da votação por seção das Eleições Presidenciais 2026 (dados abertos do TSE).",
+  metadataBase: new URL(SITE_URL),
+  title: { default: NOME, template: `%s · ${NOME}` },
+  applicationName: NOME,
+  description: DESCRICAO,
+  alternates: { canonical: "./" },
+  openGraph: { ...PREVIA, title: NOME, description: DESCRICAO },
+  twitter: { ...PREVIA_TWITTER, title: NOME, description: DESCRICAO },
 };
 
 // Aplica o tema salvo antes da pintura, para não piscar.

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import {
   Cabecalho,
   Erro,
@@ -29,7 +30,6 @@ import {
 } from "@/lib/formato";
 import type { SecaoTurno } from "@/lib/tipos";
 
-export const metadata: Metadata = { title: "Seção" };
 export const dynamic = "force-dynamic";
 
 type P = Promise<{
@@ -38,6 +38,18 @@ type P = Promise<{
   zona: string;
   secao: string;
 }>;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: P;
+}): Promise<Metadata> {
+  const { uf, zona, secao } = await params;
+  return pagina(
+    `Seção ${secao} · Zona ${zona}/${uf}`,
+    `Votos, comparecimento e testes estatísticos da seção ${secao} da zona ${zona} (${uf}), nos dois turnos de 2026.`,
+  );
+}
 
 const LINHAS: { rotulo: string; v: (t: SecaoTurno) => string }[] = [
   { rotulo: "Aptos", v: (t) => numero(t.qt_aptos) },

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { ComoFunciona } from "@/components/como-funciona";
 import {
   BarraFiltros,
@@ -25,7 +26,10 @@ import { api, tentar } from "@/lib/api";
 import { nomeCurto, numero, pValor } from "@/lib/formato";
 import type { Finalista, ZonaItem } from "@/lib/tipos";
 
-export const metadata: Metadata = { title: "Zonas" };
+export const metadata: Metadata = pagina(
+  "Zonas",
+  "Zonas eleitorais ordenadas pela concentração de alarmes estatísticos.",
+);
 export const dynamic = "force-dynamic";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { AbasRepeticoes } from "@/components/abas-repeticoes";
 import { Chips } from "@/components/abas-mapa";
 import { hrefCom, inteiro, param } from "@/components/filtros";
@@ -22,7 +23,10 @@ import { nomeCurto, numero, pValor, z } from "@/lib/formato";
 import type { RepeticaoNacionalItem } from "@/lib/tipos";
 import { rotuloCandidato } from "@/lib/votos";
 
-export const metadata: Metadata = { title: "Repetições no Brasil" };
+export const metadata: Metadata = pagina(
+  "Repetições no Brasil",
+  "Seções de todo o país com contagens de votos idênticas, e a chance de isso ocorrer por acaso.",
+);
 export const dynamic = "force-dynamic";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;

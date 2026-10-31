@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import {
   ListaChecagens,
   NOMES_RESUMO,
@@ -13,7 +14,10 @@ import { api, tentar } from "@/lib/api";
 import { nomeCurto, numero } from "@/lib/formato";
 import type { ResumoVerificacao, VerificacaoAlarme } from "@/lib/tipos";
 
-export const metadata: Metadata = { title: "Verificações" };
+export const metadata: Metadata = pagina(
+  "Verificações",
+  "Os alarmes estatísticos que mais se repetem, com o que cada um mede e onde aparecem.",
+);
 export const dynamic = "force-dynamic";
 
 const MODULOS: { chave: VerificacaoAlarme["modulo"]; rotulo: string }[] = [

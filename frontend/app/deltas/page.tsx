@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pagina } from "@/lib/metadados";
 import { BarraFiltros, hrefCom, inteiro, param } from "@/components/filtros";
 import {
   DispersaoDeltas,
@@ -32,7 +33,10 @@ import {
 } from "@/lib/formato";
 import type { DeltaItem, MetricaDelta } from "@/lib/tipos";
 
-export const metadata: Metadata = { title: "Variações entre turnos" };
+export const metadata: Metadata = pagina(
+  "Variações entre turnos",
+  "Seções em que a votação de um candidato mudou fora do esperado entre o 1º e o 2º turno.",
+);
 export const dynamic = "force-dynamic";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;

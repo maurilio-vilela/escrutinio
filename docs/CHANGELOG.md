@@ -2,6 +2,21 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.13.0] - 2026-10-30
+
+### Prévia para redes sociais (T40)
+- **Open Graph e Twitter:** todo link compartilhado mostra título,
+  descrição e imagem do Escrutínio (`og:*` e `twitter:card`
+  `summary_large_image`), com endereços absolutos em
+  `https://escrutiniobrasil.com.br`.
+- **Título e descrição por página:** cada página tem descrição própria. O
+  laudo leva o nome do lugar ("Laudo · Tocantins"); seção e zona levam o
+  número e a UF.
+- **Imagem:** `frontend/public/previa.png`, 1200×630, nas cores e fontes do
+  site.
+- **Endereço canônico:** cada página declara o seu, no domínio principal
+  (sem `www`).
+
 ## [1.12.0] - 2026-10-30
 
 ### Publicação em escrutiniobrasil.com.br (ADR-020, T39)
