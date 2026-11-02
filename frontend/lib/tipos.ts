@@ -812,3 +812,56 @@ export interface GrupoTotalZonas {
   n_zonas: number;
   zonas: { sg_uf: string; nr_zona: number }[];
 }
+
+// ------------------------------------------------- eleitores e população (T41)
+export type ClassePopulacao =
+  "acima" | "proximo" | "parecido" | "abaixo" | "sem_populacao";
+
+export interface MunicipioPopulacao {
+  sg_uf: string;
+  cd_municipio: number;
+  nm_municipio: string;
+  cd_ibge: string | null;
+  pop_censo_2022: number | null;
+  pop_estimada_2026: number | null;
+  aptos_t2: number | null;
+  votantes_t1: number | null;
+  votantes_t2: number | null;
+  validos_t2: number | null;
+  razao_censo: number | null;
+  razao_estimativa: number | null;
+  razao_aptos: number | null;
+  razao_max: number | null;
+  classe: ClassePopulacao;
+  finalistas: {
+    nr_votavel: number;
+    nome: string;
+    sg_partido: string | null;
+    votos: number;
+    share: number | null;
+  }[];
+}
+
+export interface UfPopulacao {
+  sg_uf: string;
+  municipios: number;
+  acima: number;
+  proximo: number;
+  parecido: number;
+  maior_razao: number | null;
+  votantes_t2: number;
+  pop_censo_2022: number | null;
+  pop_estimada_2026: number | null;
+}
+
+export interface ResumoPopulacao {
+  municipios: number;
+  acima: number;
+  proximo: number;
+  parecido: number;
+  sem_populacao: number;
+  mediana_razao_censo: number | null;
+  mediana_razao_estimativa: number | null;
+  fonte: string | null;
+  ufs: UfPopulacao[];
+}

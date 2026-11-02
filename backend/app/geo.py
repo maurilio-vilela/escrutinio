@@ -115,6 +115,13 @@ class FonteGeo:
             }
         return dict(malha)
 
+    def correspondencia(self, uf: str, nomes_tse: dict[int, str]) -> dict[str, int]:
+        """Código IBGE -> código TSE dos municípios da UF, só pelos nomes (sem malha)."""
+        nomes_ibge = {
+            str(m["id"]): m["nome"] for m in self._json(url_municipios_uf(uf), f"nomes_{uf}.json")
+        }
+        return _corresponder(uf, nomes_tse, nomes_ibge)
+
     def municipios(self, uf: str, nomes_tse: dict[int, str]) -> dict[str, Any]:
         """Malha dos municípios da UF, com o código TSE correspondente (ou null)."""
         malha = self._json(url_malha_uf(uf), f"municipios_{uf}.geojson")

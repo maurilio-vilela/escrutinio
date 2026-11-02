@@ -86,7 +86,8 @@ A CPU da VPS não tem AVX/AVX2, por isso o DuckDB fica na linha 1.5.
   - O site troca sem queda.
   - A API fica ~12 s fora (ADR-017).
 - **Dados:**
-  1. Gere a base localmente (`make dados`).
+  1. Gere a base localmente (`make dados`; na primeira vez, `make populacao`
+     para baixar a população do IBGE).
   2. Copie o `.duckdb` para um nome temporário na VPS.
   3. Troque o arquivo com `mv`, que é atômico.
 

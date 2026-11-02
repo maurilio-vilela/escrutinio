@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -398,3 +399,58 @@ class VariacaoFinalistas(BaseModel):
     n_regioes: int
     finalistas: list[ResumoFinalista]
     regioes: list[RegiaoVariacao]
+
+
+# ------------------------------------------------- eleitores e população (T41)
+ClassePopulacao = Literal["acima", "proximo", "parecido", "abaixo", "sem_populacao"]
+
+
+class FinalistaMunicipio(BaseModel):
+    nr_votavel: int
+    nome: str
+    sg_partido: str | None
+    votos: int
+    share: float | None
+
+
+class MunicipioPopulacao(BaseModel):
+    sg_uf: str
+    cd_municipio: int
+    nm_municipio: str
+    cd_ibge: str | None
+    pop_censo_2022: int | None
+    pop_estimada_2026: int | None
+    aptos_t2: int | None
+    votantes_t1: int | None
+    votantes_t2: int | None
+    validos_t2: int | None
+    razao_censo: float | None
+    razao_estimativa: float | None
+    razao_aptos: float | None
+    razao_max: float | None
+    classe: ClassePopulacao
+    finalistas: list[FinalistaMunicipio]
+
+
+class UfPopulacao(BaseModel):
+    sg_uf: str
+    municipios: int
+    acima: int
+    proximo: int
+    parecido: int
+    maior_razao: float | None
+    votantes_t2: int
+    pop_censo_2022: int | None
+    pop_estimada_2026: int | None
+
+
+class ResumoPopulacao(BaseModel):
+    municipios: int
+    acima: int
+    proximo: int
+    parecido: int
+    sem_populacao: int
+    mediana_razao_censo: float | None
+    mediana_razao_estimativa: float | None
+    fonte: str | None
+    ufs: list[UfPopulacao]

@@ -10,7 +10,18 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api.routers import consultas, geo, jobs, laudos, meta, urnas, verificacoes, votos, zonas
+from app.api.routers import (
+    consultas,
+    geo,
+    jobs,
+    laudos,
+    meta,
+    populacao,
+    urnas,
+    verificacoes,
+    votos,
+    zonas,
+)
 from app.core.config import get_settings
 from app.llm.repositorio import RepositorioLaudos
 
@@ -67,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(urnas.router)
     app.include_router(verificacoes.router)
     app.include_router(zonas.router)
+    app.include_router(populacao.router)
     return app
 
 

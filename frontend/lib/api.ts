@@ -38,6 +38,8 @@ import type {
   ZonasResumo,
   FichaZona,
   GrupoTotalZonas,
+  MunicipioPopulacao,
+  ResumoPopulacao,
 } from "./tipos";
 
 export const API_URL =
@@ -180,6 +182,9 @@ export const api = {
   laudos: () => apiGet<LaudoResumo[]>("laudos"),
   laudo: (id: string) => apiGet<Laudo>(`laudos/${encodeURIComponent(id)}`),
   votosRegioes: (uf?: string) => apiGet<VotosRegiao[]>("votos/regioes", { uf }),
+  populacaoResumo: () => apiGet<ResumoPopulacao>("populacao/resumo"),
+  populacaoMunicipios: (uf?: string) =>
+    apiGet<MunicipioPopulacao[]>("populacao/municipios", { uf }),
   urnasResumo: () => apiGet<UrnasResumo>("urnas/resumo"),
   zonasResumo: () => apiGet<ZonasResumo>("zonas/resumo"),
   zonas: (p: Params) => apiGet<Pagina<ZonaItem>>("zonas", p),

@@ -7,7 +7,7 @@ UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 PRECOMMIT ?= $(shell command -v pre-commit 2>/dev/null || echo $(HOME)/.local/bin/pre-commit)
 export PATH := $(HOME)/.local/bin:$(PATH)
 
-.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures laudo e2e stack-build stack-deploy stack-ps stack-logs stack-rm stack-laudo
+.PHONY: help setup api api-fixtures web test test-back test-front lint lint-back lint-front format up down logs ps hooks check fixtures etl etl-fixtures download dados stats stats-fixtures pipeline-fixtures laudo e2e populacao stack-build stack-deploy stack-ps stack-logs stack-rm stack-laudo
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -41,6 +41,9 @@ dados: download etl stats ## Baixa (se preciso), processa e analisa os dados rea
 
 etl: ## ETL sobre os dados reais do TSE em data/raw/2026 (banco em data/eleicoes2026.duckdb)
 	cd backend && $(UV) run python scripts/run_etl.py --origem tse
+
+populacao: ## Baixa a população dos municípios (IBGE) e grava a comparação com os votantes
+	cd backend && $(UV) run python scripts/carregar_populacao.py
 
 stats: ## Motor estatístico sobre os dados reais; relatório em data/reports
 	cd backend && $(UV) run python scripts/run_stats.py --origem tse

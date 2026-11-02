@@ -2,6 +2,25 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.14.0] - 2026-11-01
+
+### Eleitores e população (ADR-021, T41)
+- **Nova aba do Mapa, "Eleitores e população":** compara os votantes do 2º
+  turno de cada município com a população do IBGE (Censo 2022 e estimativa
+  2026).
+- **Brasil:** mapa por UF com a quantidade de municípios em que os votantes
+  chegaram a 90% ou mais da população; clique numa UF para ver os municípios.
+- **UF:** mapa por município, em azul até 90%, âmbar de 90% a 100% e laranja
+  acima da população.
+- **Tabela completa:** os 351 municípios com 90% ou mais no Brasil, ou todos
+  os da UF, com população, eleitores aptos, votantes, razões e votos dos
+  finalistas. Download em CSV.
+- **Dados:** `make populacao` baixa as tabelas do SIDRA e grava
+  `dim_populacao_municipio` e `mart_eleitores_populacao`. O ETL as recarrega
+  do cache.
+- **Resultado:** 125 municípios com mais votantes que habitantes, 82 entre
+  95% e 100% e 144 entre 90% e 95%. A mediana nacional é de 68%.
+
 ## [1.13.0] - 2026-10-30
 
 ### Prévia para redes sociais (T40)
