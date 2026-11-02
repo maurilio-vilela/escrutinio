@@ -12,7 +12,7 @@ const API =
   "http://localhost:8000";
 /** Rotas de leitura liberadas ao navegador (só GET). */
 const PERMITIDAS =
-  /^(meta|health|filtros|benford|repeticoes|repeticoes-nacionais|deltas|agregacoes|secoes|mapa|relatorio|laudos|geo|votos|comparativo|urnas|verificacoes|zonas)(\/|$)/;
+  /^(meta|health|filtros|benford|repeticoes|repeticoes-nacionais|deltas|agregacoes|secoes|mapa|relatorio|laudos|geo|votos|comparativo|urnas|verificacoes|zonas|populacao)(\/|$)/;
 /** Única rota de escrita: pedir um laudo (a API decide se está aberta ao público). */
 const POST_PERMITIDO = "laudos";
 const CORPO_MAX = 4 * 1024;

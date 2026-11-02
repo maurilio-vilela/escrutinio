@@ -17,6 +17,8 @@ from app.core.config import get_settings
 from app.db.conexao import conectar
 from app.etl.carga_raw import carregar_raw
 from app.etl.modelagem import construir_modelo, escrever_relatorio
+from app.geo import FonteGeo
+from app.populacao import carregar_do_cache
 
 
 def main() -> None:
@@ -67,6 +69,14 @@ def _modelar(con: duckdb.DuckDBPyConnection, data_dir: Path, fonte: str) -> None
     md = escrever_relatorio(rec, data_dir / "reports", fonte)
     print(f"Seções: {rec.metricas['secoes_total']:,} | situações: {rec.situacoes}")
     print(f"Relatório de reconciliação: {md}")
+    if fonte != "tse":
+        return
+    # População do IBGE (T41): só a partir do cache; baixar é `make populacao`.
+    n = carregar_do_cache(con, data_dir / "raw" / "ibge", FonteGeo(data_dir / "geo"))
+    if n is None:
+        print("População do IBGE ainda não baixada: rode `make populacao`.")
+    else:
+        print(f"População do IBGE: {n:,} municípios")
 
 
 def _preservar_historico(con: duckdb.DuckDBPyConnection, antigo: Path) -> None:

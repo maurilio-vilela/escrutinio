@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { hrefCom } from "./filtros";
 
-/** Alterna entre o mapa de alarmes e o mapa de votos, mantendo a UF. */
+/** Alterna entre os mapas (alarmes, votos, eleitores e população), mantendo a UF. */
 export function AbasMapa({
   atual,
   uf,
 }: {
-  atual: "alarmes" | "votos";
+  atual: "alarmes" | "votos" | "populacao";
   uf?: string;
 }) {
   const abas = [
@@ -15,6 +15,11 @@ export function AbasMapa({
       id: "votos",
       rotulo: "Votos por candidato",
       href: hrefCom("/mapa/votos", { uf }),
+    },
+    {
+      id: "populacao",
+      rotulo: "Eleitores e população",
+      href: hrefCom("/mapa/populacao", { uf }),
     },
   ] as const;
   return (
